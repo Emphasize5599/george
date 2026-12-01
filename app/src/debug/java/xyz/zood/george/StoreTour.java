@@ -44,7 +44,8 @@ import xyz.zood.george.viewmodels.MainViewModel;
  * Debug-only scenes for the Google Play screenshots: the real main screen over a live Central Park map, with the
  * same fictional people as the iPhone gallery (Sam, Amelia and Jonah, plus Lucia's request).
  *
- * Scenes: store-map, store-folder (Family folder open), store-friend (Jonah's card; he's on an iPhone),
+ * Scenes: store-map, store-map-clear (the map with no bar, for the phone behind the gallery's enlarged bar),
+ * store-folder (Family folder open), store-friend (Jonah's card; he's on an iPhone),
  * store-requests (Lucia's request) and store-timed (a timed share at 19 of 30 minutes). The screenshots are
  * composed into Play panels by tools/play-gallery.swift.
  */
@@ -87,6 +88,17 @@ final class StoreTour {
             if (!scene.equals("store-timed")) root.findViewById(R.id.timed_share_fab).setVisibility(View.GONE);
             root.findViewById(R.id.settings).setVisibility(View.GONE);
             root.findViewById(R.id.my_location_fab).setVisibility(View.GONE);
+            if (scene.equals("store-map-clear")) {
+                // The gallery floats an enlarged bar over this screen, so the app's own bar is left out and the map
+                // runs to the bottom edge under the gesture handle.
+                activity.findViewById(R.id.friends_bar_fragment).setVisibility(View.GONE);
+                View banners = root.findViewById(R.id.banners);
+                androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(root, (v, insets) -> {
+                    banners.setPadding(0, insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.statusBars()).top, 0, 0);
+                    return androidx.core.view.WindowInsetsCompat.CONSUMED;
+                });
+                androidx.core.view.ViewCompat.requestApplyInsets(root);
+            }
             showMap(activity, root, records);
             switch (scene) {
                 case "store-folder":

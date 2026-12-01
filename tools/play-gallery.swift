@@ -396,7 +396,7 @@ let barWidth: CGFloat = 368
 let folderScale: CGFloat = barWidth / 1080 * 1.5
 
 // Capture rectangles (pixels in the 1080 × 2400 captures). Cards include their 1dp outline where they have one.
-let mapScreen = capture("store-map")
+let mapScreen = capture("store-map-clear")                                    // no app bar: the enlarged one stands in for it
 let enlargedBar = crop("store-map", x0: 0, y0: 2169, x1: 441, y1: 2337)                  // Sam, Amelia, Jonah
 let folderCard = crop("store-folder", x0: 47, y0: 1762, x1: 479, y1: 2134)          // inside its 1dp outline
 let folderBar = crop("store-folder", x0: 0, y0: 2169, x1: 304, y1: 2337)                 // Family and Jonah
