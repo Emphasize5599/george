@@ -378,11 +378,14 @@ struct Panel<Content: View>: View {
 let band = (top: CGFloat(230), bottom: CGFloat(708))
 
 /// Cards laid out in one column, centred vertically in the band.
+/// `centred` sizes the column to its widest item and centres that group, keeping its items left-aligned.
 struct Column<Content: View>: View {
+    var centred = false
     @ViewBuilder let content: () -> Content
     var body: some View {
         VStack(alignment: .leading, spacing: 8) { content() }
-            .frame(width: 368, alignment: .leading)
+            .fixedSize(horizontal: centred, vertical: false)
+            .frame(width: centred ? nil : 368, alignment: .leading)
             .frame(width: panelSize.width, height: band.bottom - band.top)
             .offset(y: band.top)
     }
@@ -395,7 +398,7 @@ let folderScale: CGFloat = barWidth / 1080 * 1.5
 // Capture rectangles (pixels in the 1080 × 2400 captures). Cards include their 1dp outline where they have one.
 let mapScreen = capture("store-map")
 let enlargedBar = crop("store-map", x0: 0, y0: 2169, x1: 441, y1: 2337)                  // Sam, Amelia, Jonah
-let folderCard = crop("store-folder", x0: 44, y0: 1759, x1: 482, y1: 2137)
+let folderCard = crop("store-folder", x0: 47, y0: 1762, x1: 479, y1: 2134)          // inside its 1dp outline
 let folderBar = crop("store-folder", x0: 0, y0: 2169, x1: 304, y1: 2337)                 // Family and Jonah
 let friendCard = crop("store-friend", x0: 21, y0: 1663, x1: 1059, y1: 2148)
 let requestCard = crop("store-requests", x0: 42, y0: 387, x1: 1038, y1: 701)
@@ -410,18 +413,18 @@ let panels: [(String, AnyView)] = [
         .frame(width: panelSize.width, height: panelSize.height)
     })),
     ("02-people", AnyView(Panel(number: 2, title: "Your people,\nat a glance", subtitle: "Battery, place and pace,\none tap away.") {
-        Column {
+        Column(centred: true) {
             GalleryCaption("Sort friends into folders")
-            Card(image: folderCard, width: folderCard.size.width * folderScale, radius: 52)
+            Card(image: folderCard, width: folderCard.size.width * folderScale, radius: 36)
             Card(image: folderBar, width: folderBar.size.width * folderScale, radius: 40)
         }
     })),
     ("03-requests", AnyView(Panel(number: 3, title: "Choose who\ncan see you", subtitle: "Nobody sees you until you say yes.") {
         Column {
-            GalleryCaption("Approve, deny, or block requests")
-            Card(image: requestCard, width: barWidth, radius: 32)
-            GalleryCaption("Share from any platform,\nnot just Android").padding(.top, 14)
+            GalleryCaption("Share from any platform,\nnot just Android")
             Card(image: friendCard, width: barWidth, radius: 22)
+            GalleryCaption("Approve, deny, or block requests").padding(.top, 14)
+            Card(image: requestCard, width: barWidth, radius: 32)
         }
     })),
     ("04-timed", AnyView(Panel(number: 4, title: "Share for\njust this trip", subtitle: "Send a link that switches\nitself off.") {
