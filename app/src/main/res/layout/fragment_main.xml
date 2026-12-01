@@ -72,15 +72,26 @@
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent" />
 
+            <!-- The friend's photo (or initial), as on iPhone. Name and battery sit beside it. -->
+            <io.pijun.george.view.AvatarView
+                android:id="@+id/friend_avatar"
+                android:layout_width="@dimen/friend_card_avatar"
+                android:layout_height="@dimen/friend_card_avatar"
+                android:layout_marginStart="16dp"
+                android:layout_marginTop="16dp"
+                android:importantForAccessibility="no"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toTopOf="parent" />
+
             <TextView
                 android:id="@+id/username"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="16dp"
-                android:layout_marginTop="24dp"
+                android:layout_marginStart="12dp"
+                android:layout_marginTop="18dp"
                 android:textColor="@color/text_primary"
                 style="@style/Zood.Headline6"
-                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintStart_toEndOf="@id/friend_avatar"
                 app:layout_constraintTop_toTopOf="parent"
                 android:layout_marginEnd="4dp"
                 app:layout_constraintEnd_toStartOf="@id/friend_platform"
@@ -90,11 +101,11 @@
                 android:id="@+id/nickname_editor"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="16dp"
-                android:layout_marginTop="24dp"
+                android:layout_marginStart="12dp"
+                android:layout_marginTop="18dp"
                 android:layout_marginEnd="4dp"
                 android:visibility="gone"
-                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintStart_toEndOf="@id/friend_avatar"
                 app:layout_constraintEnd_toStartOf="@id/friend_platform"
                 app:layout_constraintTop_toTopOf="parent" />
 
@@ -164,9 +175,16 @@
                 android:src="@drawable/ic_sharp_battery_50_20dp"
                 app:tint="@color/zood_green"
                 app:layout_constraintDimensionRatio="1:1"
-                app:layout_constraintStart_toStartOf="parent"
-                android:layout_marginStart="16dp"
+                app:layout_constraintStart_toEndOf="@id/friend_avatar"
+                android:layout_marginStart="12dp"
                 app:layout_constraintTop_toBottomOf="@id/name_bottom" />
+
+            <androidx.constraintlayout.widget.Barrier
+                android:id="@+id/header_bottom"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                app:barrierDirection="bottom"
+                app:constraint_referenced_ids="friend_avatar,battery_icon" />
 
             <TextView
                 android:id="@+id/battery"
@@ -228,7 +246,7 @@
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
                 android:layout_marginStart="16dp"
-                app:layout_constraintTop_toBottomOf="@id/battery_icon"
+                app:layout_constraintTop_toBottomOf="@id/header_bottom"
                 tools:text="1212 S. Westlake Blvd, Thousand Oaks" />
 
             <LinearLayout

@@ -66,6 +66,7 @@ public class InfoPanel {
     private void updateDisplayName() {
         if (currFriend != null) {
             username.setText(xyz.zood.george.Nicknames.displayName(currFriend.user));
+            friendAvatar.setDisplayName(xyz.zood.george.Nicknames.avatarName(currFriend.user));
         }
     }
 
@@ -114,6 +115,7 @@ public class InfoPanel {
     @NonNull private final SwitchCompat shareSwitch;
     @NonNull private final TextView shareSwitchLabel;
     @NonNull private final TextView username;
+    @NonNull private final io.pijun.george.view.AvatarView friendAvatar;
     // Family Locator: one status line under the address ("Requesting…", "Updated 5 min. ago",
     // "Unsupported (?)"), plus the anchored help opened by the info button.
     @NonNull private final View statusRow;
@@ -249,6 +251,7 @@ public class InfoPanel {
         if (username == null) {
             throw new IllegalArgumentException("'username' TextView is missing");
         }
+        friendAvatar = root.findViewById(R.id.friend_avatar);
         nicknameEditorHost = root.findViewById(R.id.nickname_editor);
         nicknameEditor = new InlineNameEditor(context, R.style.Zood_Headline6, R.string.nickname_optional, value -> {
             FriendRecord friend = getFriend();
@@ -660,10 +663,26 @@ public class InfoPanel {
     }
 
     @UiThread
+    /** The friend's photo (contact or shared), or their initial while it loads or when they have none. */
+    private void bindAvatar(@NonNull FriendRecord friend) {
+        friendAvatar.setUsername(xyz.zood.george.Nicknames.avatarName(friend.user));
+        Object request = new Object();
+        friendAvatar.setTag(request);
+        Context appContext = context.getApplicationContext();
+        int size = context.getResources().getDimensionPixelSize(R.dimen.friend_card_avatar);
+        App.runInBackground(() -> {
+            var photo = io.pijun.george.view.AvatarRenderer.loadFriendPhoto(appContext, friend.user, size);
+            App.runOnUiThread(() -> {
+                if (friendAvatar.getTag() == request) friendAvatar.setImage(photo);
+            });
+        });
+    }
+
     public void show(@NonNull FriendRecord friend, @Nullable FriendLocation loc) {
         if (currFriend == null) slidePanel(0, 1000);
 
         if (currFriend == null || currFriend.id != friend.id) {
+            friendAvatar.setImage(null);   // don't show the previous friend's photo while this one loads
             closeNicknameEditor();
             dismissRefreshHelp();
             lastStatus = null;  // a different friend: don't fade from the previous friend's status
@@ -674,6 +693,7 @@ public class InfoPanel {
 
         // common stuff
         username.setText(xyz.zood.george.Nicknames.displayName(friend.user));
+        bindAvatar(friend);
         applySharingState(friend);
 
         // If they're not sharing with us

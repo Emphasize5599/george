@@ -400,36 +400,39 @@ let mapScreen = capture("store-map")
 let enlargedBar = crop("store-map", x0: 0, y0: 2169, x1: 441, y1: 2337)                  // Sam, Amelia, Jonah
 let folderCard = crop("store-folder", x0: 47, y0: 1762, x1: 479, y1: 2134)          // inside its 1dp outline
 let folderBar = crop("store-folder", x0: 0, y0: 2169, x1: 304, y1: 2337)                 // Family and Jonah
-let friendCard = crop("store-friend", x0: 21, y0: 1663, x1: 1059, y1: 2148)
+let friendCard = crop("store-friend", x0: 21, y0: 1657, x1: 1059, y1: 2148)
 let requestCard = crop("store-requests", x0: 42, y0: 387, x1: 1038, y1: 701)
-let timedSheet = crop("store-timed", x0: 0, y0: 1180, x1: 1080, y1: 2169)
+let timedSheet = crop("store-timed", x0: 0, y0: 1337, x1: 1080, y1: 2169)
 
+/// One feature per panel where it fits: Play's 9:16 panel is short, so each panel shows one idea at a size people
+/// can read. The folders panel is last because it's the least distinctive feature; a groups panel may replace it.
 let panels: [(String, AnyView)] = [
     ("01-map", AnyView(Panel(number: 1, title: "See where\neveryone is", subtitle: "Your map. Even our servers\ncan't see it.") {
+        // The whole phone shows, as on iPhone: the enlarged bar floats over the lower map, above the phone's chin.
         ZStack {
             GalleryPhone(screen: mapScreen, width: 212).position(x: 220, y: band.top + 4 + 229)
-            Card(image: enlargedBar, width: 262, radius: 40).position(x: 220, y: 650)
+            Card(image: enlargedBar, width: 262, radius: 40).position(x: 220, y: 596)
         }
         .frame(width: panelSize.width, height: panelSize.height)
     })),
-    ("02-people", AnyView(Panel(number: 2, title: "Your people,\nat a glance", subtitle: "Battery, place and pace,\none tap away.") {
-        Column(centred: true) {
-            GalleryCaption("Sort friends into folders")
-            Card(image: folderCard, width: folderCard.size.width * folderScale, radius: 36)
-            Card(image: folderBar, width: folderBar.size.width * folderScale, radius: 40)
+    ("02-friend", AnyView(Panel(number: 2, title: "Your people,\nat a glance", subtitle: "Battery, place and pace,\none tap away.") {
+        Column {
+            GalleryCaption("Share from any platform,\nnot just Android")
+            Card(image: friendCard, width: barWidth, radius: 22)
         }
     })),
     ("03-requests", AnyView(Panel(number: 3, title: "Choose who\ncan see you", subtitle: "Nobody sees you until you say yes.") {
         Column {
-            GalleryCaption("Share from any platform,\nnot just Android")
-            Card(image: friendCard, width: barWidth, radius: 22)
-            GalleryCaption("Approve, deny, or block requests").padding(.top, 14)
+            GalleryCaption("Approve, deny, or block requests")
             Card(image: requestCard, width: barWidth, radius: 32)
+            GalleryCaption("Share for just this trip").padding(.top, 12)
+            Card(image: timedSheet, width: barWidth, radius: 22)
         }
     })),
-    ("04-timed", AnyView(Panel(number: 4, title: "Share for\njust this trip", subtitle: "Send a link that switches\nitself off.") {
-        Column {
-            Card(image: timedSheet, width: barWidth, radius: 22)
+    ("04-folders", AnyView(Panel(number: 4, title: "Family here,\nfriends there", subtitle: "Sort everyone into folders.") {
+        Column(centred: true) {
+            Card(image: folderCard, width: folderCard.size.width * folderScale, radius: 36)
+            Card(image: folderBar, width: folderBar.size.width * folderScale, radius: 40)
         }
     })),
 ]
