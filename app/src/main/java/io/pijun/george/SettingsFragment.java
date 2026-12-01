@@ -37,6 +37,10 @@ public class SettingsFragment extends Fragment implements SettingsAdapter.Listen
 
     private FragmentSettingsBinding binding;
     private SettingsAdapter adapter;
+    private final androidx.activity.result.ActivityResultLauncher<String> notificationPermission =
+            registerForActivityResult(new androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
+                    granted -> {});
+
 
     public static SettingsFragment newInstance() {
         return new SettingsFragment();
@@ -142,7 +146,21 @@ public class SettingsFragment extends Fragment implements SettingsAdapter.Listen
     }
 
     public void onNotificationsClicked() {
-
+        Context context = requireContext();
+        xyz.zood.george.RequestNotifications.createChannel(context);
+        if (android.os.Build.VERSION.SDK_INT >= 33
+                && androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.POST_NOTIFICATIONS)
+                != android.content.pm.PackageManager.PERMISSION_GRANTED
+                && !context.getSharedPreferences("notification_permissions", Context.MODE_PRIVATE)
+                        .getBoolean("asked", false)) {
+            context.getSharedPreferences("notification_permissions", Context.MODE_PRIVATE).edit()
+                    .putBoolean("asked", true).apply();
+            notificationPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS);
+            return;
+        }
+        startActivity(new Intent(android.provider.Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+                .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.getPackageName())
+                .putExtra(android.provider.Settings.EXTRA_CHANNEL_ID, xyz.zood.george.RequestNotifications.CHANNEL_ID));
     }
 
     public void onPrivacyPolicyClicked() {

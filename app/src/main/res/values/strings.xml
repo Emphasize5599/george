@@ -177,6 +177,8 @@
     <string name="invite_unconfirmed">Couldn’t confirm this invite. Ask the inviter to open an updated Amidst app, then try again.</string>
     <string name="invite_without_link">Without my username</string>
     <string name="notifications">Notifications</string>
+    <string name="friend_request_alerts">Friend requests</string>
+    <string name="friend_request_notification_text">You have a new friend request.</string>
     <string name="next">Next</string>
     <string name="share_with_new_friends">Share with new friends</string>
     <string name="share_with_new_friends_on">Share with new friends · On</string>

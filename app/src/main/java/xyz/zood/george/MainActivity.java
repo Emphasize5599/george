@@ -72,6 +72,17 @@ public class MainActivity extends AppCompatActivity {
         setIntent(intent);
         FriendLink.receive(intent);
         androidx.fragment.app.Fragment main = getSupportFragmentManager().findFragmentByTag(MainFragment.TAG);
-        if (main instanceof MainFragment && main.isResumed()) ((MainFragment) main).showPendingFriendLink();
+        if (main instanceof MainFragment && main.isResumed()) {
+            ((MainFragment) main).showPendingFriendLink();
+            showRequestsFromNotification();
+        }
+    }
+
+    void showRequestsFromNotification() {
+        if (!getIntent().getBooleanExtra(RequestNotifications.OPEN_REQUESTS, false)) return;
+        getIntent().removeExtra(RequestNotifications.OPEN_REQUESTS);
+        getSupportFragmentManager().beginTransaction()
+                .replace(R.id.fragment_host, FriendRequestsFragment.newInstance(false))
+                .addToBackStack(null).commit();
     }
 }

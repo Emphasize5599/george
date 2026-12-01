@@ -353,6 +353,7 @@ public class MainFragment extends Fragment implements OnMapReadyCallback, DB.Lis
     public void onStart() {
         super.onStart();
         showPendingFriendLink();
+        if (requireActivity() instanceof MainActivity) ((MainActivity) requireActivity()).showRequestsFromNotification();
 
         Context ctx = requireContext();
         checkPermissions();

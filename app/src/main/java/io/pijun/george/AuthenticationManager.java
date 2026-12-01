@@ -321,6 +321,7 @@ public class AuthenticationManager {
                 LiveRequestService.stop(ctx);
                 ctx.stopService(new android.content.Intent(ctx, io.pijun.george.service.TimedShareService.class));
                 prefs.clearAll();
+                xyz.zood.george.RequestNotifications.clear(ctx);
                 FriendDevices.clearAll(ctx);
                 DB.get().deleteAllData();
                 LocationWorker.unscheduleLocationWorker(ctx);

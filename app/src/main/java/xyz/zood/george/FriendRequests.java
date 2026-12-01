@@ -123,6 +123,7 @@ public final class FriendRequests {
         request.avatar = validAvatar(comm.avatar) ? comm.avatar : previous == null ? null : previous.avatar;
         requests.add(request);
         save(requests);
+        if (previous == null || previous.approved) RequestNotifications.show(App.getApp());
     }
 
     /**
@@ -357,6 +358,7 @@ public final class FriendRequests {
         if (!preferences().edit().putString(accountKey(), OscarClient.sGson.toJson(requests)).commit()) {
             throw new IOException("Unable to save friend requests");
         }
+        if (pending().isEmpty()) RequestNotifications.clear(App.getApp());
         Nicknames.notifyListeners();
     }
 }
