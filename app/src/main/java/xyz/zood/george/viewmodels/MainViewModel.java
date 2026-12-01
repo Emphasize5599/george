@@ -136,6 +136,17 @@ public class MainViewModel extends ViewModel implements TimedShareService.Listen
         }
     }
 
+    /**
+     * Debug screenshot tours only: shows a timed share as running, started at {@code startTime} and lasting
+     * {@code duration} ms, without starting the service or sharing anything.
+     */
+    @UiThread
+    public void showTourTimedShare(long startTime, long duration) {
+        if (timedShareListener == null) setupTimedShareListener();
+        handleTimedShareStarted(startTime, duration);
+        liveTimedShareTimeRemaining.setValue(calculateTimedShareRemaining(System.currentTimeMillis()));
+    }
+
     @UiThread
     public boolean isActivityRecognitionRationaleVisible() {
         return isActivityRecognitionRationaleVisible;

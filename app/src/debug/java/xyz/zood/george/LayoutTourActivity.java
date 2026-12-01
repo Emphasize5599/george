@@ -65,7 +65,14 @@ public class LayoutTourActivity extends AppCompatActivity {
         byte[] fixtureAccount = new byte[16];
         // Keep this fixture's bar order independent of the folder tour's saved arrangement.
         if ("friend-keyboard".equals(scene)) java.util.Arrays.fill(fixtureAccount, (byte) 50);
+        // Store screenshots: their own account, so their bar order and folder never mix with other tours.
+        if (scene != null && scene.startsWith("store-")) java.util.Arrays.fill(fixtureAccount, (byte) 60);
         Prefs.get(this).setUserId(fixtureAccount);
+
+        if (scene != null && scene.startsWith("store-")) {
+            StoreTour.show(this, scene, state);
+            return;
+        }
 
         if (scene != null && scene.startsWith("friend")) {
             showFriendCard(scene);
@@ -201,7 +208,10 @@ public class LayoutTourActivity extends AppCompatActivity {
     }
 
     private void populateFriendCard(String scene, View root, FriendRecord friend) {
-        FriendLocation location = TourFixtures.location();
+        populateFriendCard(scene, root, friend, TourFixtures.location());
+    }
+
+    void populateFriendCard(String scene, View root, FriendRecord friend, FriendLocation location) {
         String realContact = getIntent().getStringExtra("contact");
         String photoRawContact = getIntent().getStringExtra("add-photo-to-raw-contact");
         if (photoRawContact != null) {
