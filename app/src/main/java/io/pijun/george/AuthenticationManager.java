@@ -293,8 +293,10 @@ public class AuthenticationManager {
         }
         notifyLoginWatchers(Error.None, null, watcher);
 
-        // No push in this fork: keep a live socket in a foreground service instead (if enabled).
+        // Live Requests keeps its own live socket in a foreground service (if enabled); push delivery through the
+        // Amidst relay (Google or UnifiedPush) wakes the phone too, unless notification delivery is Off.
         LiveRequestService.startIfEnabled(ctx);
+        xyz.zood.george.push.PushRelay.sync(ctx);
 
         // request avatars from all friends
         UserComm avatarReq = UserComm.newAvatarRequest();
@@ -318,6 +320,10 @@ public class AuthenticationManager {
             @Override
             public void run() {
                 Prefs prefs = Prefs.get(ctx);
+                // Leave the push relay while the account's keys can still prove who we are.
+                xyz.zood.george.push.PushRelay.unregister(ctx);
+                org.unifiedpush.android.connector.UnifiedPush.unregister(ctx, xyz.zood.george.push.PushRelay.UP_INSTANCE);
+                xyz.zood.george.push.PushRelay.clear(ctx);
                 LiveRequestService.stop(ctx);
                 ctx.stopService(new android.content.Intent(ctx, io.pijun.george.service.TimedShareService.class));
                 prefs.clearAll();

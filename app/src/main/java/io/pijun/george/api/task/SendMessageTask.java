@@ -9,6 +9,8 @@ public class SendMessageTask extends OscarTask {
     public EncryptedData message;
     public boolean urgent;
     public boolean isTransient;
+    /** "message" or "live-request" when the recipient's phone should be woken after delivery (push relay). */
+    public String wakeKind;
 
     public SendMessageTask(@NonNull String accessToken) {
         super(NAME, accessToken);

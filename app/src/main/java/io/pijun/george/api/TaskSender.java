@@ -102,6 +102,10 @@ public final class TaskSender {
                 Response<?> response = call.execute();
                 if (response.isSuccessful()) {
                     queue.poll();
+                    if (task instanceof SendMessageTask && ((SendMessageTask) task).wakeKind != null) {
+                        SendMessageTask sent = (SendMessageTask) task;
+                        xyz.zood.george.push.PushRelay.wake(io.pijun.george.App.getApp(), io.pijun.george.Hex.toBytes(sent.hexUserId), sent.wakeKind, sent.message);
+                    }
                 } else {
                     OscarError err = OscarError.fromResponse(response);
                     L.i("problem executing task: " + call.request().method() + " " + call.request().url());

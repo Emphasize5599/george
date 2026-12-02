@@ -1,5 +1,16 @@
 apply plugin: 'com.android.application'
 
+// Play build only: Firebase settings for Google push delivery, from google-services.json kept outside the repository
+// (~/.config/amidst-stores/google-services.json, or -PAMIDST_GOOGLE_SERVICES=path). Missing file: Google delivery is off.
+def firebaseConfig = {
+    def f = file(project.findProperty('AMIDST_GOOGLE_SERVICES') ?: "${System.getProperty('user.home')}/.config/amidst-stores/google-services.json")
+    if (!f.exists()) return [appId: '', apiKey: '', projectId: '', senderId: '']
+    def g = new groovy.json.JsonSlurper().parse(f)
+    def client = g.client.find { it.client_info.android_client_info.package_name == 'com.bensanzone.amidst' }
+    return [appId: client.client_info.mobilesdk_app_id, apiKey: client.api_key[0].current_key,
+            projectId: g.project_info.project_id, senderId: g.project_info.project_number]
+}()
+
 android {
     buildFeatures {
         dataBinding = true
@@ -67,6 +78,10 @@ android {
         }
         playStore {
             dimension "channel"
+            buildConfigField "String", "FIREBASE_APP_ID", "\"${firebaseConfig.appId}\""
+            buildConfigField "String", "FIREBASE_API_KEY", "\"${firebaseConfig.apiKey}\""
+            buildConfigField "String", "FIREBASE_PROJECT_ID", "\"${firebaseConfig.projectId}\""
+            buildConfigField "String", "FIREBASE_SENDER_ID", "\"${firebaseConfig.senderId}\""
             dependenciesInfo {
                 includeInApk = true
             }
@@ -134,6 +149,10 @@ dependencies {
     implementation 'com.squareup.picasso:picasso:2.5.2'
 
     implementation 'org.maplibre.gl:android-sdk:12.3.1'
+
+    // Push delivery (see xyz.zood.george.push): UnifiedPush in both builds; Firebase only in the Play build.
+    implementation 'org.unifiedpush.android:connector:3.3.6'
+    playStoreImplementation 'com.google.firebase:firebase-messaging:26.0.2'
     implementation 'org.maplibre.gl:android-plugin-annotation-v9:3.0.2'
 
     // jetpack libs

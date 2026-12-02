@@ -163,6 +163,55 @@ public class SettingsFragment extends Fragment implements SettingsAdapter.Listen
                 .putExtra(android.provider.Settings.EXTRA_CHANNEL_ID, xyz.zood.george.RequestNotifications.CHANNEL_ID));
     }
 
+    /**
+     * How this phone hears about activity while Amidst isn't open: Google (Play build), UnifiedPush (libre, through a
+     * distributor app such as ntfy), or Off. See xyz.zood.george.push.PushRelay.
+     */
+    @Override
+    public void onNotificationDeliveryAction() {
+        Context context = requireContext();
+        java.util.List<String> values = new java.util.ArrayList<>();
+        java.util.List<String> labels = new java.util.ArrayList<>();
+        if (xyz.zood.george.push.GooglePush.isAvailable()) {
+            values.add(xyz.zood.george.push.PushRelay.GOOGLE);
+            labels.add(getString(R.string.notification_delivery_google));
+        }
+        values.add(xyz.zood.george.push.PushRelay.UNIFIEDPUSH);
+        labels.add(getString(R.string.notification_delivery_unifiedpush));
+        values.add(xyz.zood.george.push.PushRelay.OFF);
+        labels.add(getString(R.string.notification_delivery_off));
+        int checked = values.indexOf(xyz.zood.george.push.PushRelay.delivery(context));
+        new MaterialAlertDialogBuilder(context)
+                .setTitle(R.string.notification_delivery)
+                .setSingleChoiceItems(labels.toArray(new String[0]), checked, (dialog, which) -> {
+                    dialog.dismiss();
+                    chooseDelivery(values.get(which));
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
+    private void chooseDelivery(@NonNull String delivery) {
+        Context context = requireContext().getApplicationContext();
+        if (!delivery.equals(xyz.zood.george.push.PushRelay.UNIFIEDPUSH)) {
+            xyz.zood.george.push.PushRelay.setDelivery(context, delivery);
+            return;
+        }
+        // Use the distributor already chosen, or the only/default one; Android asks when there are several.
+        org.unifiedpush.android.connector.UnifiedPush.tryUseCurrentOrDefaultDistributor(requireActivity(), success -> {
+            if (success) {
+                xyz.zood.george.push.PushRelay.setDelivery(context, delivery);
+            } else {
+                new MaterialAlertDialogBuilder(requireContext())
+                        .setTitle(R.string.notification_delivery_unifiedpush)
+                        .setMessage(R.string.notification_delivery_no_distributor)
+                        .setPositiveButton(android.R.string.ok, null)
+                        .show();
+            }
+            return kotlin.Unit.INSTANCE;
+        });
+    }
+
     public void onPrivacyPolicyClicked() {
         String url = "https://github.com/Emphasize5599/family-locator-ios/blob/main/Docs/PRIVACY.md?view=policy";
         Intent i = new Intent(Intent.ACTION_VIEW);

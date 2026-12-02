@@ -58,6 +58,7 @@ public class App extends Application {
                     BackupDatabaseWorker.scheduleThumbnailBackfill(App.this);
                     LocationWorker.scheduleLocationWorker(App.this);
                     PassiveLocationReceiver.requestUpdates(App.this);
+                    xyz.zood.george.push.PushRelay.sync(App.this);
                 }
             }
         });

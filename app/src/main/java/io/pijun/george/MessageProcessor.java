@@ -370,6 +370,21 @@ public class MessageProcessor {
         }
     }
 
+    /**
+     * A friend's Live Request arrived as a push (see xyz.zood.george.push). Answered like the message would be, but
+     * only with Live Requests on: with it off, this phone doesn't answer requests in the background.
+     */
+    @WorkerThread
+    public static void answerLiveRequestFromPush(@NonNull Context context, @NonNull byte[] senderId) {
+        Prefs prefs = Prefs.get(context);
+        String token = prefs.getAccessToken();
+        KeyPair keyPair = prefs.getKeyPair();
+        if (token == null || keyPair == null || !LiveRequestService.isEnabled(context)) return;
+        UserRecord user = DB.get().getUser(senderId);
+        if (user == null || FriendRequests.isBlocked(user.userId)) return;
+        handleLocationUpdateRequest(context, user, token, keyPair);
+    }
+
     private static Result handleLocationUpdateRequest(@NonNull Context context, @NonNull UserRecord userRecord, @NonNull String accessToken, @NonNull KeyPair keyPair) {
         L.d("Handling a location request");
         // make sure this is actually a friend

@@ -328,6 +328,8 @@ public class AccountFragment extends Fragment implements AvatarManager.Listener 
         App.runInBackground(() -> {
             try {
                 if (!Objects.equals(token, Prefs.get(context).getAccessToken())) return;
+                // Unregister first: once the Zood account is gone the relay can no longer verify this phone.
+                xyz.zood.george.push.PushRelay.unregister(context);
                 var result = OscarClient.newInstance(token).deleteAccount().execute();
                 if (!result.isSuccessful()) throw new IOException("Account deletion HTTP " + result.code());
                 LinkedContacts.deleteForAccount(account);

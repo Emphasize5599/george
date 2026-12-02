@@ -147,6 +147,9 @@ public class OscarClient {
         try {
             retrofit2.Response<Void> response = api.sendMessage(Hex.toHexString(toUser.userId), om).execute();
             if (response.isSuccessful()) {
+                // The message is in their Zood inbox; ring their doorbell through the push relay.
+                String kind = xyz.zood.george.push.PushRelay.wakeKind(comm.type);
+                if (kind != null) xyz.zood.george.push.PushRelay.wake(io.pijun.george.App.getApp(), toUser.userId, kind, encMsg);
                 return null;
             }
             OscarError err = OscarError.fromResponse(response);
@@ -193,6 +196,8 @@ public class OscarClient {
         smt.message = encMsg;
         smt.urgent = urgent;
         smt.isTransient = isTransient;
+        UserComm comm = UserComm.fromJSON(msgBytes);
+        smt.wakeKind = xyz.zood.george.push.PushRelay.wakeKind(comm != null ? comm.type : null);
         return queue.offer(smt) ? null : "Unable to save the outgoing message.";
     }
 
