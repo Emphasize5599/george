@@ -415,7 +415,7 @@ let panels: [(String, AnyView)] = [
         }
         .frame(width: panelSize.width, height: panelSize.height)
     })),
-    ("02-friend", AnyView(Panel(number: 2, title: "Your people,\nat a glance", subtitle: "Battery, place and pace,\none tap away.") {
+    ("02-friend", AnyView(Panel(number: 2, title: "Your people,\nat a glance", subtitle: "Battery, place, and pace,\none tap away.") {
         Column {
             GalleryCaption("Share from any platform,\nnot just Android")
             Card(image: friendCard, width: barWidth, radius: 22)
