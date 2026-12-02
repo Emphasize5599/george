@@ -588,6 +588,9 @@ public class MainFragment extends Fragment implements OnMapReadyCallback, DB.Lis
             }
         }
 
+        // The "Location permission needed" banner is done once location is allowed; background access, if
+        // sharing needs it, gets its own banner from refreshBackgroundLocationNotice.
+        fgLocationPermissionNotifier.hide();
         verifyLocationServicesEnabled();
         refreshBackgroundLocationNotice();
     }
