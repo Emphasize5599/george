@@ -119,7 +119,10 @@ final class StoreTour {
                 }
                 case "store-timed":
                     MainViewModel viewModel = new ViewModelProvider(activity).get(MainViewModel.class);
-                    long duration = 30 * DateUtils.MINUTE_IN_MILLIS + 30 * DateUtils.SECOND_IN_MILLIS;
+                    // Optional --el share_minutes N shows a share with N minutes left (long shares widen the ring).
+                    long minutesLeft = activity.getIntent().getLongExtra("share_minutes", 0);
+                    long duration = minutesLeft > 0 ? (minutesLeft + 11) * DateUtils.MINUTE_IN_MILLIS + 30 * DateUtils.SECOND_IN_MILLIS
+                            : 30 * DateUtils.MINUTE_IN_MILLIS + 30 * DateUtils.SECOND_IN_MILLIS;
                     viewModel.showTourTimedShare(System.currentTimeMillis() - 11 * DateUtils.MINUTE_IN_MILLIS, duration);
                     root.postDelayed(viewModel::notifyTimedShareClicked, 1500);
                     break;

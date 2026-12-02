@@ -189,6 +189,16 @@ public class TimedShareFragment extends Fragment {
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
         binding = DataBindingUtil.inflate(inflater, R.layout.fragment_timed_share, container, false);
 
+        // The sheet gets taller when a long share widens the ring (fitCircleToTime). While it's fully open, keep it
+        // fully open instead of leaving the new height hanging below the screen edge.
+        binding.sheet.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            int height = b - t, oldHeight = ob - ot;
+            if (height != oldHeight && oldHeight > 0 && totalOffset == -oldHeight) {
+                totalOffset = -height;
+                v.setTranslationY(totalOffset);
+            }
+        });
+
         // Add rounded corners to the top of the sheet
         binding.sheet.setClipToOutline(true);
         int eightDp = getResources().getDimensionPixelSize(R.dimen.eight);
@@ -396,6 +406,56 @@ public class TimedShareFragment extends Fragment {
             float remaining = (float)seconds / (float)viewModel.getTimedShareDuration();
             binding.burnDown.setTimeRemaining(remaining);
         }
+        fitCircleToTime();
+    }
+
+    /** The time's own text size, before fitCircleToTime ever shrinks it. */
+    private float defaultTimeTextPx;
+
+    /**
+     * Keeps the time (and the edit chevron beside it) inside the burn-down ring. Shares can run for days ("168h" or
+     * more), so the ring grows from its usual 80dp to fit the text with a margin, and the blue strip grows with it to
+     * keep clear space under the drag handle. The ring is sized for the widest text with the same number of digits,
+     * so it only changes size when the digit count does, not every minute. Past a 200dp ring the text shrinks instead.
+     */
+    @UiThread
+    private void fitCircleToTime() {
+        if (binding == null) return;
+        float dp = getResources().getDisplayMetrics().density;
+        android.widget.TextView time = binding.timeRemaining;
+        if (defaultTimeTextPx == 0) defaultTimeTextPx = time.getTextSize();
+        time.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, defaultTimeTextPx);
+
+        float ring = 10 * dp;            // CircularProgressView's stroke
+        float margin = 10 * dp;          // clear space between the text and the inside of the ring
+        float chevron = binding.editShareTime.getVisibility() == View.VISIBLE ? 18 * dp : 0;
+        String widest = time.getText().toString().replaceAll("[0-9]", "8");
+        float textWidth = time.getPaint().measureText(widest);
+        float textHeight = time.getLineHeight();
+        // The text is a box centred in the circle, so the circle must reach its corners.
+        float needed = (float) Math.hypot(textWidth + chevron + 2 * margin, textHeight) + 2 * ring;
+
+        float min = 80 * dp;
+        float max = 200 * dp;
+        if (needed > max) {
+            float scale = (max - 2 * ring) / (needed - 2 * ring);
+            time.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, defaultTimeTextPx * scale);
+            needed = max;
+        }
+        int size = Math.round(Math.max(min, needed));
+        ViewGroup.LayoutParams lp = binding.burnDown.getLayoutParams();
+        if (lp.width != size || lp.height != size) {
+            lp.width = size;
+            lp.height = size;
+            binding.burnDown.setLayoutParams(lp);
+        }
+        // The ring is centred in the strip: keep 30dp above it (under the 16dp-deep drag handle) and below it.
+        int strip = Math.max(Math.round(132 * dp), size + Math.round(60 * dp));
+        ViewGroup.LayoutParams sp = binding.mapTexture.getLayoutParams();
+        if (sp.height != strip) {
+            sp.height = strip;
+            binding.mapTexture.setLayoutParams(sp);
+        }
     }
 
     @UiThread
@@ -414,6 +474,7 @@ public class TimedShareFragment extends Fragment {
         binding.addTime.setEnabled(this.isRunning);
         binding.timeRemaining.setEnabled(this.isRunning);
         binding.editShareTime.setVisibility(this.isRunning ? View.VISIBLE : View.GONE);
+        fitCircleToTime(); // the chevron takes room inside the ring
         binding.burnDown.setEnabled(this.isRunning);
         binding.thumb.setEnabled(this.isRunning);
 

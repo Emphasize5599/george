@@ -68,6 +68,7 @@
             app:layout_constraintTop_toTopOf="@id/time_remaining"
             app:layout_constraintBottom_toBottomOf="@id/time_remaining" />
 
+        <!-- − and + have their icons centred and the same 8dp gap to the ring, so they sit symmetrically at any ring size. -->
         <com.google.android.material.button.MaterialButton
             android:id="@+id/subtract_time"
             style="@style/Widget.MaterialComponents.Button.TextButton.Icon"
@@ -76,6 +77,13 @@
             app:layout_constraintTop_toTopOf="@id/map_texture"
             app:layout_constraintBottom_toBottomOf="@id/map_texture"
             app:layout_constraintEnd_toStartOf="@id/burn_down"
+            android:layout_marginEnd="8dp"
+            app:iconGravity="textStart"
+            app:iconPadding="0dp"
+            android:paddingStart="0dp"
+            android:paddingEnd="0dp"
+            android:insetLeft="0dp"
+            android:insetRight="0dp"
             android:layout_width="44dp"
             android:layout_height="44dp" />
 
@@ -87,6 +95,13 @@
             app:layout_constraintTop_toTopOf="@id/map_texture"
             app:layout_constraintBottom_toBottomOf="@id/map_texture"
             app:layout_constraintStart_toEndOf="@id/burn_down"
+            android:layout_marginStart="8dp"
+            app:iconGravity="textStart"
+            app:iconPadding="0dp"
+            android:paddingStart="0dp"
+            android:paddingEnd="0dp"
+            android:insetLeft="0dp"
+            android:insetRight="0dp"
             android:layout_width="44dp"
             android:layout_height="44dp" />
 
