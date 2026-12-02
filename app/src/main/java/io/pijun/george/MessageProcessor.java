@@ -482,6 +482,9 @@ public class MessageProcessor {
     }
 
     private static Result handleScreamRequest(@NonNull Context context, @NonNull String accessToken, @NonNull KeyPair keyPair, @NonNull @Size(Constants.USER_ID_LENGTH) byte[] ourId) {
+        // The Play build leaves out the device alarm: it isn't a location task, so it can't run as a location
+        // foreground service there (see src/playStore/AndroidManifest.xml).
+        if (!"github".equals(xyz.zood.george.BuildConfig.FLAVOR)) return Result.Success;
         Intent i = ScreamerService.newStartIntent(context);
         ContextCompat.startForegroundService(context, i);
 
