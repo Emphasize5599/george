@@ -33,6 +33,13 @@ public final class TourFixtures {
         return friend;
     }
 
+    @NonNull
+    public static FriendLocation lowBatteryLocation() {
+        FriendLocation location = location();
+        return new FriendLocation(location.friendId, location.latitude, location.longitude, location.time,
+                location.accuracy, location.speed, location.bearing, location.movement, 14, false);
+    }
+
     /** A walking friend on the Golden Gate Bridge, last seen 25 minutes ago. */
     @NonNull
     public static FriendLocation location() {

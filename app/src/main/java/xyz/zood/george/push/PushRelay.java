@@ -182,6 +182,8 @@ public final class PushRelay {
             case LocationUpdateRequest: return "live-request";
             case FriendRequest:
             case LocationSharingGrant:
+            case TemporarySharingGrant:
+            case TemporarySharingStop:
             case InviteRedemption: return "message";
             default: return null;
         }

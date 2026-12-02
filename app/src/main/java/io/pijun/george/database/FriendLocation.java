@@ -30,6 +30,19 @@ public class FriendLocation {
         this.batteryCharging = batteryCharging;
     }
 
+    public static FriendLocation fromComm(long friendId, io.pijun.george.api.UserComm fix) {
+        return new FriendLocation(friendId, fix.latitude, fix.longitude, fix.time, fix.accuracy,
+                fix.speed, fix.bearing, MovementType.get(fix.movement), fix.batteryLevel, fix.batteryCharging);
+    }
+
+    public static final long RECENT_LOCATION_MS = 30 * 60_000L;
+
+    public boolean isRecentlyReportedLowBattery(long now) {
+        return batteryLevel != null && batteryLevel >= 0 && batteryLevel <= 20
+                && Boolean.FALSE.equals(batteryCharging)
+                && time >= now - RECENT_LOCATION_MS && time <= now + 60_000L;
+    }
+
     public float getAccuracyRadiusInPixels(double zoomLevel) {
         // https://groups.google.com/g/google-maps-js-api-v3/c/hDRO4oHVSeM/m/osOYQYXg2oUJ
         double metersPerPixel = 156543.03392 * Math.cos(latitude * Math.PI / 180) / Math.pow(2, zoomLevel);

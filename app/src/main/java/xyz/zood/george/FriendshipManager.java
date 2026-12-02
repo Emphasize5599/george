@@ -238,6 +238,11 @@ public class FriendshipManager {
 
     @WorkerThread
     void startSharingWith(@NonNull FriendRecord friend, @NonNull OnShareOpFinishedListener listener) {
+        var temporary = TemporaryFriendShares.get(friend, true);
+        if (temporary != null && temporary.visible(System.currentTimeMillis())) {
+            listener.onShareOpFinished(false);
+            return;
+        }
         synchronized (FriendRequests.class) {
             if (Arrays.equals(friend.user.userId, Prefs.get(ctx).getUserId())
                     || FriendRequests.isBlocked(friend.user.userId)) {

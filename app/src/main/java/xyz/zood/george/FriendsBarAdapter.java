@@ -222,6 +222,7 @@ final class FriendsBarAdapter extends RecyclerView.Adapter<RecyclerView.ViewHold
     }
 
     static void bindAvatar(AvatarView avatar, FriendRecord friend, int sizeRes) {
+        avatar.setStatusBadges(false, false);
         avatar.setUsername(Nicknames.avatarName(friend.user));
         Object request = new Object();
         avatar.setTag(request);
@@ -229,11 +230,16 @@ final class FriendsBarAdapter extends RecyclerView.Adapter<RecyclerView.ViewHold
         int size = avatar.getResources().getDimensionPixelSize(sizeRes);
         App.runInBackground(() -> {
             var photo = AvatarRenderer.loadFriendPhoto(context, friend.user, size);
-            if (photo != null) {
-                App.runOnUiThread(() -> {
-                    if (avatar.getTag() == request) avatar.setImage(photo);
-                });
-            }
+            var location = TemporaryFriendShares.displayLocation(friend, friend.receivingBoxId == null ? null
+                    : io.pijun.george.database.DB.get().getFriendLocation(friend.id));
+            boolean disabled = friend.receivingBoxId != null
+                    && FriendDevices.reportsLocationDisabled(context, friend.user.userId);
+            boolean lowBattery = location != null && location.isRecentlyReportedLowBattery(System.currentTimeMillis());
+            App.runOnUiThread(() -> {
+                if (avatar.getTag() != request) return;
+                avatar.setImage(photo);
+                avatar.setStatusBadges(disabled, lowBattery);
+            });
         });
     }
 

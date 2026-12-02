@@ -20,6 +20,8 @@ public enum CommType {
     // Family Locator fork: "can you answer location requests right now?" and the reply (no location inside).
     DeviceStatusRequest("device_status_request"),
     DeviceStatus("device_status"),
+    TemporarySharingGrant("temporary_sharing_grant"),
+    TemporarySharingStop("temporary_sharing_stop"),
     Unknown("unknown");
 
     public final String val;

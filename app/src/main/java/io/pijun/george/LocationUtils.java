@@ -132,6 +132,14 @@ public class LocationUtils {
                 }
                 pkgs.put(Hex.toHexString(f.sendingBoxId), encMsg);
             }
+            for (FriendRecord friend : DB.get().getFriends()) {
+                var share = xyz.zood.george.TemporaryFriendShares.get(friend, true);
+                if (share == null || !share.live(System.currentTimeMillis())
+                        || locMsg.time < share.start || locMsg.time >= share.end
+                        || xyz.zood.george.FriendRequests.isBlocked(friend.user.userId)) continue;
+                var encrypted = Sodium.publicKeyEncrypt(msgBytes, friend.user.publicKey, keyPair.secretKey);
+                if (encrypted != null) pkgs.put(Hex.toHexString(share.box), encrypted);
+            }
             LimitedShare ls = DB.get().getLimitedShare();
             if (ls != null) {
                 if (TimedShareService.IsRunning) {

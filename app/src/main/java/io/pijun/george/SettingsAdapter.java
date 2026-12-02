@@ -29,6 +29,8 @@ public class SettingsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
     private static final int FOLDER_GRID = 13;
     private static final int DEFAULT_SHARING = 14;
     private static final int NOTIFICATION_DELIVERY = 15;
+    private static final int LOW_BATTERY_ALERTS = 16;
+    private static final int SHARING_OVERVIEW = 17;
 
     private final ArrayList<RecyclerViewAdapterItem> adapterItems = new ArrayList<>();
 
@@ -137,6 +139,20 @@ public class SettingsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
                         0);
                 break; // without this the row fell through and showed "Privacy policy" instead
             }
+            case LOW_BATTERY_ALERTS: {
+                SettingsListItemViewHolder h = (SettingsListItemViewHolder) holder;
+                h.textView.setText(R.string.low_battery_alerts);
+                h.textView.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_outlined_notifications_24dp, 0, 0, 0);
+                h.textView.setOnClickListener(view -> listener.onLowBatteryAlerts());
+                break;
+            }
+            case SHARING_OVERVIEW: {
+                SettingsListItemViewHolder h = (SettingsListItemViewHolder) holder;
+                h.textView.setText(R.string.sharing_overview);
+                h.textView.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_my_location_black_24dp, 0, 0, 0);
+                h.textView.setOnClickListener(view -> listener.onSharingOverview());
+                break;
+            }
             case NOTIFICATION_DELIVERY: {
                 SettingsListItemViewHolder h = (SettingsListItemViewHolder) holder;
                 h.textView.setText(R.string.notification_delivery);
@@ -196,7 +212,9 @@ public class SettingsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
 
     private void rebuildRecycler() {
         adapterItems.add(new RecyclerViewAdapterItem(R.layout.settings_list_item, DEFAULT_SHARING));
+        adapterItems.add(new RecyclerViewAdapterItem(R.layout.settings_list_item, SHARING_OVERVIEW));
         adapterItems.add(new RecyclerViewAdapterItem(R.layout.settings_list_item, NOTIFICATIONS));
+        adapterItems.add(new RecyclerViewAdapterItem(R.layout.settings_list_item, LOW_BATTERY_ALERTS));
         adapterItems.add(new RecyclerViewAdapterItem(R.layout.settings_list_item, NOTIFICATION_DELIVERY));
         adapterItems.add(new RecyclerViewAdapterItem(R.layout.settings_list_item, THEME));
         adapterItems.add(new RecyclerViewAdapterItem(R.layout.settings_list_item, FOLDER_GRID));
@@ -213,6 +231,8 @@ public class SettingsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
         @UiThread void onLogOutAction();
         @UiThread void onNotificationsClicked();
         @UiThread void onNotificationDeliveryAction();
+        @UiThread void onLowBatteryAlerts();
+        @UiThread void onSharingOverview();
         @UiThread void onPrivacyPolicyClicked();
         @UiThread void onThemeAction();
     }

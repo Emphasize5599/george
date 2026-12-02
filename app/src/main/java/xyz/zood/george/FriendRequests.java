@@ -197,7 +197,10 @@ public final class FriendRequests {
         }
         if (user != null) {
             FriendRecord friend = DB.get().getFriendByUserId(user.id);
-            if (friend != null) DB.get().removeFriend(friend);  // also deletes their last location
+            if (friend != null) {
+                DB.get().removeFriend(friend);
+                TemporaryFriendShares.forget(friend);
+            }
         }
         LinkedContacts.forgetFriend(userId);
         BackupDatabaseWorker.scheduleBackup(App.getApp());

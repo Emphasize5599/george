@@ -212,6 +212,31 @@ public class SettingsFragment extends Fragment implements SettingsAdapter.Listen
         });
     }
 
+    @Override
+    public void onLowBatteryAlerts() {
+        Context context = requireContext();
+        new MaterialAlertDialogBuilder(context)
+                .setTitle(R.string.low_battery_alerts)
+                .setSingleChoiceItems(new CharSequence[]{getString(R.string.off), getString(R.string.low_battery_alerts_on)},
+                        xyz.zood.george.LowBatteryAlerts.isEnabled(context) ? 1 : 0, (dialog, which) -> {
+                            xyz.zood.george.LowBatteryAlerts.setEnabled(context, which == 1);
+                            dialog.dismiss();
+                            if (which == 1 && android.os.Build.VERSION.SDK_INT >= 33
+                                    && androidx.core.content.ContextCompat.checkSelfPermission(context,
+                                    android.Manifest.permission.POST_NOTIFICATIONS)
+                                    != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                                notificationPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS);
+                            }
+                        })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
+    @Override
+    public void onSharingOverview() {
+        showSettingsPage(new xyz.zood.george.SharingOverviewFragment());
+    }
+
     public void onPrivacyPolicyClicked() {
         String url = "https://github.com/Emphasize5599/family-locator-ios/blob/main/Docs/PRIVACY.md?view=policy";
         Intent i = new Intent(Intent.ACTION_VIEW);

@@ -114,6 +114,7 @@ public class InfoPanel {
     @NonNull private final ProgressBar refreshProgressBar;
     @NonNull private final SwitchCompat shareSwitch;
     @NonNull private final TextView shareSwitchLabel;
+    @NonNull private final View temporaryShareButton;
     @NonNull private final TextView username;
     @NonNull private final io.pijun.george.view.AvatarView friendAvatar;
     // Family Locator: one status line under the address ("Requesting…", "Updated 5 min. ago",
@@ -244,6 +245,13 @@ public class InfoPanel {
             throw new IllegalArgumentException("'share_switch_label is missing");
         }
 
+        temporaryShareButton = root.findViewById(R.id.temporary_share_button);
+        temporaryShareButton.setOnClickListener(view -> {
+            FriendRecord friend = currFriend;
+            if (friend != null) xyz.zood.george.TemporaryShareDialog.show(context, friend,
+                    () -> { if (currFriend == friend) applySharingState(friend); });
+        });
+
         platformIcon = root.findViewById(R.id.friend_platform);
         root.findViewById(R.id.edit_nickname).setOnClickListener(view -> editNickname());
         xyz.zood.george.Nicknames.observe(namesChanged);
@@ -288,7 +296,7 @@ public class InfoPanel {
     @UiThread
     private void updateStatusRow(long now) {
         FriendRecord friend = currFriend;
-        if (friend == null || friend.receivingBoxId == null) {
+        if (friend == null || (friend.receivingBoxId == null && currLoc == null)) {
             // Not sharing with us: the address line already says so.
             statusRow.setVisibility(View.GONE);
             lastStatus = null;
@@ -305,7 +313,12 @@ public class InfoPanel {
         boolean justUpdated = state == UpdateStatusTracker.State.RequestFulfilled
                 && answeredAt != null && now - answeredAt < UPDATED_CHECK_DURATION;
 
-        if (justUpdated) {
+        boolean locationDisabled = xyz.zood.george.FriendDevices.reportsLocationDisabled(context, friend.user.userId);
+        friendAvatar.setStatusBadges(locationDisabled, currLoc != null && currLoc.isRecentlyReportedLowBattery(now));
+        if (locationDisabled) {
+            String disabled = context.getString(R.string.location_services_off);
+            text = currLoc == null ? disabled : disabled + "\n" + updatedText(currLoc.time, now);
+        } else if (justUpdated) {
             text = context.getString(R.string.updated);
             showCheck = true;
             color = R.color.zood_green;
@@ -355,7 +368,12 @@ public class InfoPanel {
     /** "Updated 5 min. ago" today; an older update gets a date so it can't be mistaken for a recent one. */
     @NonNull
     private String updatedText(long time, long now) {
-        if (time >= now - DateUtils.MINUTE_IN_MILLIS) {
+        var temporary = currFriend == null ? null : xyz.zood.george.TemporaryFriendShares.get(currFriend, false);
+        boolean retainedLocation = currFriend != null && currFriend.receivingBoxId == null
+                && temporary != null && !temporary.live(now);
+        boolean lastKnown = retainedLocation || now - time > FriendLocation.RECENT_LOCATION_MS
+                || (currFriend != null && xyz.zood.george.FriendDevices.reportsLocationDisabled(context, currFriend.user.userId));
+        if (!lastKnown && time >= now - DateUtils.MINUTE_IN_MILLIS) {
             return context.getString(R.string.updated_just_now);
         }
         CharSequence when;
@@ -366,7 +384,7 @@ public class InfoPanel {
             when = DateUtils.formatDateTime(context, time,
                     DateUtils.FORMAT_SHOW_DATE | DateUtils.FORMAT_SHOW_TIME | DateUtils.FORMAT_ABBREV_MONTH);
         }
-        return context.getString(R.string.updated_time_msg, when);
+        return context.getString(lastKnown ? R.string.last_known_time : R.string.updated_time_msg, when);
     }
 
     // endregion
@@ -665,6 +683,7 @@ public class InfoPanel {
     @UiThread
     /** The friend's photo (contact or shared), or their initial while it loads or when they have none. */
     private void bindAvatar(@NonNull FriendRecord friend) {
+        friendAvatar.setStatusBadges(false, false);
         friendAvatar.setUsername(xyz.zood.george.Nicknames.avatarName(friend.user));
         Object request = new Object();
         friendAvatar.setTag(request);
@@ -697,7 +716,7 @@ public class InfoPanel {
         applySharingState(friend);
 
         // If they're not sharing with us
-        if (friend.receivingBoxId == null) {
+        if (friend.receivingBoxId == null && loc == null) {
             // show the empty state and get out of here
             setAddressMessage(R.string.not_sharing_with_you);
             refreshProgressBar.setVisibility(View.INVISIBLE);
@@ -868,6 +887,12 @@ public class InfoPanel {
             shareSwitch.setChecked(false);
             shareSwitchLabel.setText(R.string.not_sharing);
         }
+        var share = xyz.zood.george.TemporaryFriendShares.get(friend, true);
+        boolean temporary = share != null && share.visible(System.currentTimeMillis());
+        shareSwitch.setEnabled(!temporary);
+        temporaryShareButton.setVisibility(friend.sendingBoxId == null ? View.VISIBLE : View.GONE);
+        temporaryShareButton.setContentDescription(context.getString(temporary
+                ? R.string.temporary_share_manage : R.string.temporary_share_title));
         shareSwitch.setOnCheckedChangeListener(shareCheckedChangeListener);
     }
 

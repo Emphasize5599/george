@@ -39,6 +39,9 @@ public class UserComm {
     @Nullable public String movement;
     @Nullable public Integer batteryLevel;
     @Nullable public Boolean batteryCharging;
+    @Nullable public Boolean locationEnabled;
+    @Nullable public Long temporaryEndsAt;
+    @Nullable public Long temporaryVisibleUntil;
 
     // location_update_request_received
     @LocationUpdateRequestAction public String locationUpdateRequestAction;
@@ -74,6 +77,24 @@ public class UserComm {
     public static final String LOCATION_UPDATE_REQUEST_ACTION_FINISHED = "finished";
 
     private UserComm() {}
+
+    public static UserComm newTemporaryShare(CommType type, byte[] box, long start,
+                                             @Nullable Long end, @Nullable Long visibleUntil) {
+        UserComm comm = new UserComm();
+        comm.type = type;
+        comm.dropBox = box;
+        comm.time = start;
+        comm.temporaryEndsAt = end;
+        comm.temporaryVisibleUntil = visibleUntil;
+        return comm;
+    }
+
+    public static boolean locationEnabled() {
+        var context = io.pijun.george.App.getApp();
+        var manager = context.getSystemService(android.location.LocationManager.class);
+        return manager != null && androidx.core.location.LocationManagerCompat.isLocationEnabled(manager)
+                && xyz.zood.george.Permissions.checkForegroundLocationPermission(context);
+    }
 
     private static boolean canAnswerLocationRequests() {
         return (LiveRequestService.isRunning() || io.pijun.george.App.isInForeground)
@@ -198,6 +219,7 @@ public class UserComm {
     public static UserComm newLocationInfo(@NonNull Location l, @Nullable MovementType movement, @IntRange(from=0, to=100) Integer batteryLevel, @NonNull Boolean batteryCharging) {
         UserComm c = new UserComm();
         c.type = CommType.LocationInfo;
+        c.locationEnabled = true;
         c.latitude = l.getLatitude();
         c.longitude = l.getLongitude();
         c.time = l.getTime();
@@ -238,6 +260,7 @@ public class UserComm {
     public static UserComm newDeviceStatus() {
         UserComm c = new UserComm();
         c.type = CommType.DeviceStatus;
+        c.locationEnabled = locationEnabled();
         c.platform = PLATFORM_ANDROID;
         c.liveRequests = canAnswerLocationRequests();
         return c;
@@ -264,6 +287,12 @@ public class UserComm {
             return false;
         }
         switch (type) {
+            case TemporarySharingGrant:
+                return dropBox != null && dropBox.length == Constants.DROP_BOX_ID_LENGTH && time > 0
+                        && temporaryEndsAt != null && temporaryEndsAt > time
+                        && temporaryVisibleUntil != null && temporaryVisibleUntil >= temporaryEndsAt;
+            case TemporarySharingStop:
+                return dropBox != null && dropBox.length == Constants.DROP_BOX_ID_LENGTH && time > 0;
             case InviteRedemption:
                 return inviteToken != null && inviteToken.length == Constants.USER_ID_LENGTH
                         && dropBox == null && replyToBox == null;

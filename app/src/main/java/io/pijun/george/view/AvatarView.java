@@ -4,6 +4,10 @@ import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Outline;
+import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.RectF;
 import android.graphics.drawable.Drawable;
 import android.util.AttributeSet;
 import android.view.View;
@@ -19,6 +23,11 @@ import androidx.annotation.UiThread;
 public class AvatarView extends View implements Target {
 
     private AvatarRenderer renderer;
+    private final Paint badgePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Path glyphPath = new Path();
+    private final RectF batteryOutline = new RectF();
+    private boolean locationDisabled;
+    private boolean lowBattery;
 
     public AvatarView(Context context) {
         super(context);
@@ -51,6 +60,53 @@ public class AvatarView extends View implements Target {
     @Override
     protected void onDraw(Canvas canvas) {
         renderer.draw(canvas);
+        if (locationDisabled) drawBadge(canvas, false);
+        if (lowBattery) drawBadge(canvas, true);
+    }
+
+    public void setStatusBadges(boolean locationDisabled, boolean lowBattery) {
+        if (this.locationDisabled == locationDisabled && this.lowBattery == lowBattery) return;
+        this.locationDisabled = locationDisabled;
+        this.lowBattery = lowBattery;
+        setClipToOutline(!locationDisabled && !lowBattery);
+        invalidate();
+        String location = locationDisabled ? getContext().getString(xyz.zood.george.R.string.location_services_off) : "";
+        String battery = lowBattery ? getContext().getString(xyz.zood.george.R.string.friend_low_battery) : "";
+        setContentDescription(locationDisabled && lowBattery ? location + ", " + battery : location + battery);
+    }
+
+    private void drawBadge(Canvas canvas, boolean battery) {
+        float radius = getWidth() * .17f;
+        float x = battery ? getWidth() - radius : radius;
+        canvas.save();
+        canvas.translate(x, radius);
+        canvas.scale(radius, radius);
+        badgePaint.setStyle(Paint.Style.FILL);
+        badgePaint.setColor(Color.WHITE);
+        canvas.drawCircle(0, 0, 1f, badgePaint);
+        badgePaint.setColor(battery ? 0xff994514 : 0xff48576b);
+        canvas.drawCircle(0, 0, .85f, badgePaint);
+        badgePaint.setColor(Color.WHITE);
+        badgePaint.setStyle(Paint.Style.STROKE);
+        badgePaint.setStrokeWidth(.14f);
+        badgePaint.setStrokeCap(Paint.Cap.ROUND);
+        badgePaint.setStrokeJoin(Paint.Join.ROUND);
+        if (battery) {
+            batteryOutline.set(-.51f, -.29f, .39f, .29f);
+            canvas.drawRoundRect(batteryOutline, .1f, .1f, badgePaint);
+            canvas.drawLine(.56f, -.11f, .56f, .11f, badgePaint);
+            canvas.drawLine(-.32f, -.08f, -.32f, .08f, badgePaint);
+        } else {
+            glyphPath.reset();
+            glyphPath.moveTo(-.48f, -.04f);
+            glyphPath.lineTo(.43f, -.44f);
+            glyphPath.lineTo(.07f, .47f);
+            glyphPath.lineTo(-.08f, .1f);
+            glyphPath.close();
+            canvas.drawPath(glyphPath, badgePaint);
+            canvas.drawLine(-.47f, -.47f, .47f, .47f, badgePaint);
+        }
+        canvas.restore();
     }
 
     @Override

@@ -202,6 +202,11 @@ public class MessageProcessor {
                 Result result = handleLocationSharingGrant(user, comm);
                 xyz.zood.george.Nicknames.record(user, comm);
                 return result;
+            case TemporarySharingGrant:
+            case TemporarySharingStop:
+                FriendRecord temporaryFriend = DB.get().getFriendByUserId(user.id);
+                if (temporaryFriend != null) xyz.zood.george.TemporaryFriendShares.receive(temporaryFriend, comm);
+                return Result.Success;
             case LocationSharingRevocation:
                 return handleLocationSharingRevocation(user, comm);
             case LocationInfo:
@@ -219,6 +224,9 @@ public class MessageProcessor {
                 FriendRecord reportingFriend = DB.get().getFriendByUserId(user.id);
                 if (reportingFriend == null || reportingFriend.receivingBoxId == null) return Result.Success;
                 FriendDevices.record(App.getApp(), user.userId, comm);
+                if (comm.locationEnabled != null) {
+                    FriendDevices.recordLocationStatus(App.getApp(), user.userId, comm.locationEnabled);
+                }
                 DeviceStatusProbe.onStatusReceived(user.userId, comm.liveRequests);
                 return Result.Success;
             case Scream:
@@ -336,7 +344,11 @@ public class MessageProcessor {
             io.pijun.george.database.FriendLocation previous = db.getFriendLocation(fr.id);
             if (previous != null && previous.time > comm.time) return Result.Success;
             db.setFriendLocation(fr.id, comm.latitude, comm.longitude, comm.time, comm.accuracy, comm.speed, comm.bearing, comm.movement, comm.batteryLevel, comm.batteryCharging);
+            if (comm.locationEnabled != null) {
+                FriendDevices.recordLocationStatus(App.getApp(), user.userId, comm.locationEnabled);
+            }
             UpdateStatusTracker.onLocationReceived(fr.id, comm.time, previous == null ? null : previous.time);
+            xyz.zood.george.LowBatteryAlerts.onNewFix(App.getApp(), previous, db.getFriendLocation(fr.id));
         } catch (DB.DBException ex) {
             L.w("handleLocationInfo", ex);
             return Result.ErrorDatabaseException;

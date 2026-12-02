@@ -69,6 +69,18 @@ public class FriendDevices {
         prefs(ctx).edit().putString(key, value).apply();
     }
 
+    /** Only a signed status or an actual fix from a friend who shares can update this value. */
+    @AnyThread
+    public static boolean reportsLocationDisabled(@NonNull Context context, @NonNull byte[] userId) {
+        return prefs(context).getBoolean(Hex.toHexString(userId) + ".locationDisabled", false);
+    }
+
+    @AnyThread
+    public static void recordLocationStatus(@NonNull Context context, @NonNull byte[] userId,
+                                            boolean enabled) {
+        prefs(context).edit().putBoolean(Hex.toHexString(userId) + ".locationDisabled", !enabled).apply();
+    }
+
     @AnyThread @Nullable
     public static Device get(@NonNull Context ctx, @NonNull byte[] userId) {
         String value = prefs(ctx).getString(Hex.toHexString(userId), null);

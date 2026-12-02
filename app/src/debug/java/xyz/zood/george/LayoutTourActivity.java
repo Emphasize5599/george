@@ -83,6 +83,19 @@ public class LayoutTourActivity extends AppCompatActivity {
         host.setId(R.id.fragment_host);
         host.setBackgroundColor(getColor(R.color.background));
         setContentView(host);
+        if (scene != null && scene.startsWith("share-editor")) {
+            host.post(() -> TimedShareFragment.showTimeEditor(this, System.currentTimeMillis() + 1_200_000L, ignored -> {}));
+            return;
+        }
+        if (scene != null && scene.startsWith("temporary-share")) {
+            host.post(() -> TemporaryShareDialog.showEditor(this, "Alex", scene.endsWith("selected"), (end, retention) -> {}));
+            return;
+        }
+        if ("sharing-overview".equals(scene)) {
+            var overview = new TourSharingOverviewFragment();
+            getSupportFragmentManager().beginTransaction().replace(R.id.fragment_host, overview).commit();
+            return;
+        }
         if ("bar".equals(scene)) {
             showFriendBar(host, state);
             return;
@@ -95,6 +108,17 @@ public class LayoutTourActivity extends AppCompatActivity {
             getSupportFragmentManager().beginTransaction()
                     .replace(R.id.fragment_host, new SettingsFragment())
                     .commit();
+        }
+    }
+
+    public static class TourSharingOverviewFragment extends SharingOverviewFragment {
+        @Override public void onViewCreated(@NonNull View view, @Nullable Bundle bundle) {
+            super.onViewCreated(view, bundle);
+            view.postDelayed(() -> {
+                if (!isAdded() || getView() != view) return;
+                bind(java.util.List.of(TourFixtures.friend("alexdemo")),
+                        java.util.List.of(TourFixtures.friend("marisoldemo")), true);
+            }, 550);
         }
     }
 
@@ -204,7 +228,13 @@ public class LayoutTourActivity extends AppCompatActivity {
         }
 
         String username = scene.equals("friend-long-name") ? "alexander_golden_gate_family_demo" : "alexdemo";
-        populateFriendCard(scene, root, TourFixtures.friend(username));
+        FriendRecord friend = TourFixtures.friend(username);
+        if ("friend-status".equals(scene)) {
+            FriendDevices.recordLocationStatus(this, friend.user.userId, false);
+            populateFriendCard(scene, root, friend, TourFixtures.lowBatteryLocation());
+        } else {
+            populateFriendCard(scene, root, friend);
+        }
     }
 
     private void populateFriendCard(String scene, View root, FriendRecord friend) {

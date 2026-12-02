@@ -310,6 +310,62 @@ public class MainFragment extends Fragment implements OnMapReadyCallback, DB.Lis
     public void onResume() {
         super.onResume();
         refreshBackgroundLocationNotice();
+        publishLocationStatus();
+    }
+
+    private Boolean lastPublishedLocationStatus;
+    private void publishLocationStatus() {
+        boolean enabled = UserComm.locationEnabled();
+        if (lastPublishedLocationStatus != null && lastPublishedLocationStatus == enabled) return;
+        lastPublishedLocationStatus = enabled;
+        App.runInBackground(() -> {
+            var status = UserComm.newDeviceStatus();
+            boolean failed = false;
+            for (FriendRecord friend : DB.get().getFriendsToShareWith()) {
+                if (OscarClient.immediatelySendMessage(friend.user, accessToken, keyPair, status, true, true) != null) {
+                    failed = true;
+                }
+            }
+            if (failed) App.runOnUiThread(() -> lastPublishedLocationStatus = null);
+        });
+    }
+
+    private boolean observingTemporaryShares;
+    private long nextTemporarySync;
+    private final android.os.Handler temporaryHandler = new android.os.Handler(android.os.Looper.getMainLooper());
+    private final Runnable temporaryPoll = () -> refreshTemporaryShares(true);
+    private final Runnable temporarySharesChanged = () -> refreshTemporaryShares(false);
+
+    private void refreshTemporaryShares(boolean periodic) {
+        if (!observingTemporaryShares || binding == null) return;
+        long now = System.currentTimeMillis();
+        boolean sync = periodic && now >= nextTemporarySync;
+        if (sync) {
+            nextTemporarySync = now + 15_000L;
+            publishLocationStatus();
+        }
+        App.runInBackground(() -> {
+            for (FriendRecord friend : DB.get().getFriends()) {
+                var incoming = TemporaryFriendShares.get(friend, false);
+                if (incoming != null) {
+                    if (sync && incoming.live(now) && oscarSocket != null) oscarSocket.watch(incoming.box);
+                    var location = TemporaryFriendShares.displayLocation(friend, DB.get().getFriendLocation(friend.id));
+                    App.runOnUiThread(() -> {
+                        if (binding == null || !observingTemporaryShares) return;
+                        var previous = symbolTracker == null ? null : symbolTracker.get(friend.id);
+                        boolean positionChanged = previous == null ? location != null
+                                : location == null || previous.getLocation().time != location.time;
+                        if (positionChanged) {
+                            if (location == null) removeFriendFromMap(friend.id);
+                            else updateFriendSymbolLocation(location);
+                            if (infoPanel.getFriendId() == friend.id) infoPanel.show(friend, location);
+                        }
+                    });
+                }
+                if (sync) TemporaryFriendShares.refresh(friend);
+            }
+        });
+        if (periodic) temporaryHandler.postDelayed(temporaryPoll, 1000);
     }
 
     @Override
@@ -361,6 +417,10 @@ public class MainFragment extends Fragment implements OnMapReadyCallback, DB.Lis
         // No push in this fork: keep a live socket in a foreground service instead (if enabled).
         LiveRequestService.startIfEnabled(ctx);
 
+        observingTemporaryShares = true;
+        TemporaryFriendShares.addListener(temporarySharesChanged);
+        nextTemporarySync = 0;
+        refreshTemporaryShares(true);
         UpdateStatusTracker.addListener(updateStatusTrackerListener);
         App.runInBackground(new WorkerRunnable() {
             @Override
@@ -381,6 +441,9 @@ public class MainFragment extends Fragment implements OnMapReadyCallback, DB.Lis
 
     @Override
     public void onStop() {
+        observingTemporaryShares = false;
+        temporaryHandler.removeCallbacks(temporaryPoll);
+        TemporaryFriendShares.removeListener(temporarySharesChanged);
         super.onStop();
 
         UpdateStatusTracker.removeListener(updateStatusTrackerListener);
@@ -537,6 +600,7 @@ public class MainFragment extends Fragment implements OnMapReadyCallback, DB.Lis
 
     @UiThread
     private void showInfoPanel(@NonNull FriendRecord friend, @Nullable FriendLocation loc) {
+        loc = TemporaryFriendShares.displayLocation(friend, loc);
         binding.timedShareFab.setVisibility(View.INVISIBLE);
         infoPanel.show(friend, loc);
 
@@ -746,7 +810,7 @@ public class MainFragment extends Fragment implements OnMapReadyCallback, DB.Lis
                 DB db = DB.get();
                 ArrayList<FriendRecord> friends = db.getFriends();
                 for (final FriendRecord f : friends) {
-                    final FriendLocation location = db.getFriendLocation(f.id);
+                    final FriendLocation location = TemporaryFriendShares.displayLocation(f, db.getFriendLocation(f.id));
                     if (location == null) {
                         continue;
                     }
@@ -1362,6 +1426,13 @@ public class MainFragment extends Fragment implements OnMapReadyCallback, DB.Lis
         public void onPackageReceived(@NonNull byte[] boxId, @NonNull EncryptedData data) {
             FriendRecord friend = DB.get().getFriendByReceivingBoxId(boxId);
             if (friend == null) {
+                for (FriendRecord candidate : DB.get().getFriends()) {
+                    var share = TemporaryFriendShares.get(candidate, false);
+                    if (share != null && java.util.Arrays.equals(share.box, boxId)) {
+                        TemporaryFriendShares.acceptPackage(candidate, boxId, data, accessToken);
+                        break;
+                    }
+                }
                 return;
             }
             MessageProcessor.Result result = MessageProcessor.decryptAndProcess(App.getApp().getApplicationContext(), friend.user.userId, data.cipherText, data.nonce);
