@@ -425,4 +425,8 @@
     <string name="permission_notice_options">Options</string>
     <string name="permission_remind_week">Remind me in a week</string>
     <string name="permission_dismiss_forever">Don’t remind me again</string>
+    <string name="update_required">Update required</string>
+    <string name="update_required_description">Install a compatible version of Amidst to continue.</string>
+    <string name="get_update">Get the update</string>
+    <string name="check_update_again">Check again</string>
 </resources>

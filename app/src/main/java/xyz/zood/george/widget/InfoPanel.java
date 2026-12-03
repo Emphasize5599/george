@@ -118,6 +118,7 @@ public class InfoPanel {
     @NonNull private final TextView incomingTemporaryStatus;
     @NonNull private final TextView outgoingTemporaryStatus;
     private boolean incomingTemporaryLive;
+    private boolean outgoingTemporaryVisible;
     @NonNull private final TextView username;
     @NonNull private final io.pijun.george.view.AvatarView friendAvatar;
     // Family Locator: one status line under the address ("Requesting…", "Updated 5 min. ago",
@@ -911,7 +912,15 @@ public class InfoPanel {
                 && (live || incoming.hasLocation());
         setTemporaryStatus(incomingTemporaryStatus, incomingVisible ? incoming : null, false, now);
         setTemporaryStatus(outgoingTemporaryStatus, outgoingVisible ? outgoing : null, true, now);
-        shareSwitch.setEnabled(!outgoingVisible);
+        shareSwitch.setVisibility(outgoingVisible ? View.GONE : View.VISIBLE);
+        shareSwitchLabel.setVisibility(outgoingVisible ? View.GONE : View.VISIBLE);
+        if (outgoingTemporaryVisible != outgoingVisible) {
+            outgoingTemporaryVisible = outgoingVisible;
+            var layout = (ConstraintLayout.LayoutParams) refreshButton.getLayoutParams();
+            layout.topToBottom = outgoingVisible ? R.id.outgoing_temporary_status : R.id.temporary_share_button;
+            layout.topMargin = outgoingVisible ? Math.round(8 * context.getResources().getDisplayMetrics().density) : 0;
+            refreshButton.setLayoutParams(layout);
+        }
         temporaryShareButton.setVisibility(friend.sendingBoxId == null ? View.VISIBLE : View.GONE);
         int label = !outgoingVisible ? R.string.temporary_share_title
                 : outgoing.live(now) ? R.string.temporary_share_end : R.string.temporary_share_hide_last;
@@ -931,6 +940,7 @@ public class InfoPanel {
         }
         StringBuilder text = new StringBuilder(context.getString(outgoing
                 ? R.string.temporary_share_yours : R.string.temporary_share_theirs));
+        int headingLength = text.length();
         if (share.live(now)) {
             text.append('\n').append(context.getString(R.string.temporary_share_live_until,
                     xyz.zood.george.DisplayDate.format(context, share.end)));
@@ -939,7 +949,11 @@ public class InfoPanel {
             text.append('\n').append(context.getString(R.string.temporary_share_last_until,
                     xyz.zood.george.DisplayDate.format(context, share.visibleUntil)));
         }
-        if (!android.text.TextUtils.equals(view.getText(), text)) view.setText(text);
+        if (!android.text.TextUtils.equals(view.getText(), text)) {
+            var styled = new SpannableStringBuilder(text);
+            styled.setSpan(new UnderlineSpan(), 0, headingLength, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            view.setText(styled);
+        }
         view.setVisibility(View.VISIBLE);
     }
 

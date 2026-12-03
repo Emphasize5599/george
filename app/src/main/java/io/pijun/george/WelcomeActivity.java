@@ -23,7 +23,6 @@ import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
 import androidx.annotation.UiThread;
 import androidx.annotation.WorkerThread;
-import androidx.appcompat.app.AppCompatActivity;
 import androidx.databinding.DataBindingUtil;
 import androidx.fragment.app.FragmentManager;
 import io.pijun.george.api.CreateUserResponse;
@@ -40,7 +39,7 @@ import xyz.zood.george.R;
 import xyz.zood.george.databinding.ActivityWelcomeBinding;
 import xyz.zood.george.widget.AuthenticationProgressDialog;
 
-public class WelcomeActivity extends AppCompatActivity implements WelcomeViewHolder.Listener, xyz.zood.george.PermissionSetupDialog.Listener {
+public class WelcomeActivity extends xyz.zood.george.RequiredUpdateActivity implements WelcomeViewHolder.Listener, xyz.zood.george.PermissionSetupDialog.Listener {
 
     public static Intent newIntent(Context ctx) {
         return new Intent(ctx, WelcomeActivity.class);

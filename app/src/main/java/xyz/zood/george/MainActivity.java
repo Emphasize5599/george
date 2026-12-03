@@ -5,7 +5,6 @@ import android.content.Intent;
 import android.os.Bundle;
 
 import androidx.annotation.Nullable;
-import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.view.WindowCompat;
 import androidx.fragment.app.FragmentManager;
 import androidx.fragment.app.FragmentTransaction;
@@ -15,7 +14,7 @@ import io.pijun.george.Prefs;
 import io.pijun.george.WelcomeActivity;
 import io.pijun.george.crypto.KeyPair;
 
-public class MainActivity extends AppCompatActivity {
+public class MainActivity extends xyz.zood.george.RequiredUpdateActivity {
 
     public static Intent newIntent(Context ctx) {
         return new Intent(ctx, MainActivity.class);
