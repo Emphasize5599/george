@@ -21,6 +21,7 @@ import re
 import subprocess
 import sys
 import warnings
+import zipfile
 from pathlib import Path
 
 warnings.filterwarnings('ignore')
@@ -60,16 +61,25 @@ class Play:
 
 
 def require_google_maps(path):
-    """Refuse a bundle that would open MapLibre or a map with no SDK key."""
+    """Refuse a bundle that would open MapLibre or a map with no SDK key.
+
+    The manifest and dex entries are compressed inside the bundle, so this reads each zip entry.
+    """
     if not MAPS_KEY.is_file():
         sys.exit(f'No Maps SDK key at {MAPS_KEY}.')
     key = MAPS_KEY.read_text().strip().encode()
     if not re.fullmatch(rb'[A-Za-z0-9_-]{30,100}', key):
         sys.exit('The Maps SDK key file has an invalid format.')
-    data = path.read_bytes()
-    if key not in data:
+    key_utf16 = key.decode().encode('utf-16le')
+    found_key = found_sdk = False
+    with zipfile.ZipFile(path) as bundle:
+        for info in bundle.infolist():
+            data = bundle.read(info)
+            found_key = found_key or key in data or key_utf16 in data
+            found_sdk = found_sdk or b'com/google/android/gms/maps' in data or b'com.google.android.gms.maps' in data
+    if not found_key:
         sys.exit(f'{path.name} does not contain the Maps SDK key. Refusing to upload it.')
-    if b'com/google/android/gms/maps' not in data and b'com.google.android.gms.maps' not in data:
+    if not found_sdk:
         sys.exit(f'{path.name} does not contain the Google Maps SDK. Refusing to upload it.')
     print(f'{path.name} is a Google Maps build: Maps SDK key and play-services-maps are present.')
 
