@@ -106,6 +106,9 @@ final class GoogleFriendMap implements FriendMap {
     }
     @Override public boolean isReady() { return map != null && !destroyed; }
 
+    @Override public double worldWidthAtZoomZero() {
+        return 256 * view.getResources().getDisplayMetrics().density;
+    }
     @Override public CameraPosition getCameraPosition() {
         var camera = map.getCameraPosition();
         return new CameraPosition.Builder()

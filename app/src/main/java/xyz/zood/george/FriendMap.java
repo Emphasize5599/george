@@ -44,6 +44,19 @@ interface FriendMap extends DefaultLifecycleObserver {
     void saveState(Bundle state);
     boolean isReady();
     CameraPosition getCameraPosition();
+
+    /** Width of the map world, in view pixels, at zoom zero. */
+    double worldWidthAtZoomZero();
+
+    /** Camera target south of a pin so it sits in the unobstructed area above the card. */
+    default LatLng targetAboveCard(LatLng pin, double zoom, double liftPixels) {
+        double worldWidth = worldWidthAtZoomZero() * Math.pow(2, zoom);
+        double latitude = Math.toRadians(Math.max(-85.051129, Math.min(85.051129, pin.getLatitude())));
+        double mercator = Math.log(Math.tan(Math.PI / 4 + latitude / 2));
+        mercator = Math.max(-Math.PI, mercator - liftPixels * 2 * Math.PI / worldWidth);
+        double targetLatitude = Math.toDegrees(Math.atan(Math.sinh(mercator)));
+        return new LatLng(targetLatitude, pin.getLongitude());
+    }
     void moveCamera(CameraPosition position);
     void animateCamera(CameraPosition position, Runnable finished);
 

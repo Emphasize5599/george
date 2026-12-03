@@ -16,14 +16,18 @@
         android:layout_width="match_parent" android:layout_height="wrap_content"
         android:orientation="vertical" android:paddingTop="8dp" android:visibility="gone">
 
-        <TextView android:id="@+id/temporary_retention_label"
-            android:layout_width="match_parent" android:layout_height="wrap_content"
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
             android:text="@string/temporary_share_retention_end" android:textAppearance="?attr/textAppearanceSubtitle2" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/temporary_retention_end"
             style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-            android:layout_width="match_parent" android:layout_height="wrap_content" />
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="@string/temporary_share_choose" />
+
+        <TextView android:id="@+id/temporary_retention_default"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="@string/temporary_share_retention_default" />
     </LinearLayout>
 
     <com.google.android.material.button.MaterialButton
@@ -35,5 +39,8 @@
         android:text="@string/temporary_share_start"
         android:textAllCaps="false"
         android:textColor="@color/action_on_fill"
+        app:icon="@drawable/ic_temporary_share"
+        app:iconGravity="textStart"
+        app:iconTint="@color/action_on_fill"
         app:backgroundTint="@color/temporary_share_start_fill" />
 </LinearLayout>

@@ -63,6 +63,12 @@ public class TimedShareFragment extends Fragment {
     }
 
     static void showTimeEditor(Context context, long initialEnd, boolean startsInDurationMode, ShareTimeAction onSave) {
+        showTimeEditor(context, initialEnd, startsInDurationMode, null, onSave);
+    }
+
+    /** A retention duration starts when live sharing ends. Zero means no retention. */
+    static void showTimeEditor(Context context, long initialEnd, boolean startsInDurationMode,
+                               Long startsAt, ShareTimeAction onSave) {
         var editor = LayoutInflater.from(context).inflate(R.layout.dialog_share_time, null);
         var modes = (com.google.android.material.button.MaterialButtonToggleGroup) editor.findViewById(R.id.share_time_modes);
         var endButton = (com.google.android.material.button.MaterialButton) editor.findViewById(R.id.share_picked_end);
@@ -70,29 +76,42 @@ public class TimedShareFragment extends Fragment {
         var hours = (android.widget.NumberPicker) editor.findViewById(R.id.share_duration_hours);
         var minutes = (android.widget.NumberPicker) editor.findViewById(R.id.share_duration_minutes);
         long[] selectedEnd = {initialEnd};
-        int total = (int) Math.max(1, (initialEnd - System.currentTimeMillis() + 59_999L) / 60_000L);
+        long start = startsAt == null ? System.currentTimeMillis() : startsAt;
+        int total = (int) Math.max(startsAt == null ? 1 : 0, (initialEnd - start + 59_999L) / 60_000L);
         hours.setMaxValue(Math.max(168, total / 60));
         minutes.setMaxValue(59);
         hours.setWrapSelectorWheel(false);
         hours.setValue(total / 60);
         minutes.setValue(total % 60);
-        Runnable labelEnd = () -> endButton.setText(DateUtils.formatDateTime(context, selectedEnd[0],
-                DateUtils.FORMAT_SHOW_DATE | DateUtils.FORMAT_SHOW_TIME));
+        Runnable labelEnd = () -> endButton.setText(DisplayDate.format(context, selectedEnd[0]));
         labelEnd.run();
-        endButton.setOnClickListener(view -> pickEndTime(context, selectedEnd[0], end -> {
+        endButton.setOnClickListener(view -> pickEndTime(context, selectedEnd[0], startsAt, end -> {
             selectedEnd[0] = end;
             labelEnd.run();
         }));
+        modes.check(startsInDurationMode ? R.id.share_mode_duration : R.id.share_mode_end);
+        duration.setVisibility(startsInDurationMode ? View.VISIBLE : View.GONE);
+        endButton.setVisibility(startsInDurationMode ? View.GONE : View.VISIBLE);
         modes.addOnButtonCheckedListener((group, id, checked) -> {
             if (!checked) return;
             boolean byDuration = id == R.id.share_mode_duration;
             duration.setVisibility(byDuration ? View.VISIBLE : View.GONE);
             endButton.setVisibility(byDuration ? View.GONE : View.VISIBLE);
+            long baseline = startsAt == null ? System.currentTimeMillis() : startsAt;
+            if (byDuration) {
+                int remaining = (int) Math.max(startsAt == null ? 1 : 0,
+                        (selectedEnd[0] - baseline + 59_999L) / 60_000L);
+                hours.setMaxValue(Math.max(168, remaining / 60));
+                hours.setValue(remaining / 60);
+                minutes.setValue(remaining % 60);
+            } else {
+                selectedEnd[0] = baseline + (hours.getValue() * 60L + minutes.getValue()) * 60_000L;
+                labelEnd.run();
+            }
         });
 
-        modes.check(startsInDurationMode ? R.id.share_mode_duration : R.id.share_mode_end);
         var dialog = new com.google.android.material.dialog.MaterialAlertDialogBuilder(context)
-                .setTitle(R.string.edit_share_end_time)
+                .setTitle(startsAt == null ? R.string.edit_share_end_time : R.string.temporary_share_retention_end)
                 .setView(editor)
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(R.string.share_time_save, null)
@@ -105,9 +124,10 @@ public class TimedShareFragment extends Fragment {
             boolean byDuration = modes.getCheckedButtonId() == R.id.share_mode_duration;
             long now = System.currentTimeMillis();
             long selectedDuration = byDuration ? (hours.getValue() * 60L + minutes.getValue()) * 60_000L : 0;
-            long end = byDuration ? now + selectedDuration : selectedEnd[0];
-            if (end <= now) {
-                Toast.makeText(context, R.string.share_end_must_be_future, Toast.LENGTH_SHORT).show();
+            long end = byDuration ? (startsAt == null ? now : startsAt) + selectedDuration : selectedEnd[0];
+            if (startsAt == null ? end <= now : end < startsAt) {
+                Toast.makeText(context, startsAt == null ? R.string.share_end_must_be_future
+                        : R.string.temporary_share_retention_invalid, Toast.LENGTH_SHORT).show();
                 return;
             }
             onSave.save(end, selectedDuration);
@@ -117,7 +137,7 @@ public class TimedShareFragment extends Fragment {
 
     interface ShareTimeAction { void save(long end, long duration); }
 
-    static void pickEndTime(Context context, long currentEnd, java.util.function.LongConsumer onSelected) {
+    private static void pickEndTime(Context context, long currentEnd, Long startsAt, java.util.function.LongConsumer onSelected) {
         Calendar end = Calendar.getInstance();
         end.setTimeInMillis(currentEnd);
         DatePickerDialog datePicker = new DatePickerDialog(context, (view, year, month, day) -> {
@@ -127,14 +147,16 @@ public class TimedShareFragment extends Fragment {
                 end.set(Calendar.MINUTE, minute);
                 end.set(Calendar.SECOND, 0);
                 end.set(Calendar.MILLISECOND, 0);
-                if (end.getTimeInMillis() <= System.currentTimeMillis()) {
-                    Toast.makeText(context, R.string.share_end_must_be_future, Toast.LENGTH_SHORT).show();
+                long chosen = end.getTimeInMillis();
+                if (startsAt == null ? chosen <= System.currentTimeMillis() : chosen < startsAt) {
+                    Toast.makeText(context, startsAt == null ? R.string.share_end_must_be_future
+                            : R.string.temporary_share_retention_invalid, Toast.LENGTH_SHORT).show();
                     return;
                 }
                 onSelected.accept(end.getTimeInMillis());
             }, end.get(Calendar.HOUR_OF_DAY), end.get(Calendar.MINUTE), DateFormat.is24HourFormat(context)).show();
         }, end.get(Calendar.YEAR), end.get(Calendar.MONTH), end.get(Calendar.DAY_OF_MONTH));
-        datePicker.getDatePicker().setMinDate(System.currentTimeMillis());
+        datePicker.getDatePicker().setMinDate(startsAt == null ? System.currentTimeMillis() : startsAt);
         datePicker.show();
     }
 

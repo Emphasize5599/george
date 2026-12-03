@@ -57,7 +57,9 @@ final class LibreFriendMap extends MapLibreMapLifecycleObserver implements Frien
                 });
                 // Register after the symbol listener so marker taps don't also dismiss the card.
                 map.addOnMapClickListener(point -> { listener.onMapTapped(); return false; });
-                map.addOnFlingListener(listener::onPan);
+                map.addOnCameraMoveStartedListener(reason -> {
+                    if (reason == MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE) listener.onPan();
+                });
                 map.addOnCameraMoveListener(listener::onCameraChanged);
                 map.addOnCameraIdleListener(listener::onCameraChanged);
                 listener.onReady();
@@ -72,6 +74,9 @@ final class LibreFriendMap extends MapLibreMapLifecycleObserver implements Frien
     @Override public void onLowMemory() { view.onLowMemory(); }
     @Override public void saveState(Bundle state) { view.onSaveInstanceState(state); }
     @Override public boolean isReady() { return !destroyed && friends != null; }
+    @Override public double worldWidthAtZoomZero() {
+        return 512 * view.getResources().getDisplayMetrics().density;
+    }
     @Override public CameraPosition getCameraPosition() { return map.getCameraPosition(); }
     @Override public void moveCamera(CameraPosition position) {
         map.moveCamera(CameraUpdateFactory.newCameraPosition(position));

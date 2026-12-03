@@ -386,8 +386,7 @@ public class InfoPanel {
             when = DateUtils.getRelativeTimeSpanString(time, now,
                     DateUtils.MINUTE_IN_MILLIS, DateUtils.FORMAT_ABBREV_RELATIVE);
         } else {
-            when = DateUtils.formatDateTime(context, time,
-                    DateUtils.FORMAT_SHOW_DATE | DateUtils.FORMAT_SHOW_TIME | DateUtils.FORMAT_ABBREV_MONTH);
+            when = xyz.zood.george.DisplayDate.format(context, time);
         }
         return context.getString(lastKnown ? R.string.last_known_time : R.string.updated_time_msg, when);
     }
@@ -930,16 +929,15 @@ public class InfoPanel {
             view.setVisibility(View.GONE);
             return;
         }
-        int flags = DateUtils.FORMAT_SHOW_DATE | DateUtils.FORMAT_ABBREV_MONTH | DateUtils.FORMAT_SHOW_TIME;
         StringBuilder text = new StringBuilder(context.getString(outgoing
                 ? R.string.temporary_share_yours : R.string.temporary_share_theirs));
         if (share.live(now)) {
             text.append('\n').append(context.getString(R.string.temporary_share_live_until,
-                    DateUtils.formatDateTime(context, share.end, flags)));
+                    xyz.zood.george.DisplayDate.format(context, share.end)));
         }
         if (share.visibleUntil > share.end) {
             text.append('\n').append(context.getString(R.string.temporary_share_last_until,
-                    DateUtils.formatDateTime(context, share.visibleUntil, flags)));
+                    xyz.zood.george.DisplayDate.format(context, share.visibleUntil)));
         }
         if (!android.text.TextUtils.equals(view.getText(), text)) view.setText(text);
         view.setVisibility(View.VISIBLE);

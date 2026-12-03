@@ -26,6 +26,7 @@ import androidx.core.location.LocationListenerCompat;
 import androidx.core.location.LocationManagerCompat;
 import androidx.core.location.LocationRequestCompat;
 import androidx.core.view.ViewCompat;
+import androidx.core.view.OneShotPreDrawListener;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.databinding.DataBindingUtil;
 import androidx.fragment.app.Fragment;
@@ -92,6 +93,8 @@ public class MainFragment extends Fragment implements FriendMap.Listener, DB.Lis
     private String accessToken;
     private FragmentMainBinding binding;
     private long friendForCameraToTrack = -1;
+    private boolean friendFocusQueued;
+    private boolean zoomToFriend;
     private FriendshipManager friendshipManager;
     private FriendMap friendMap;
     private InfoPanel infoPanel;
@@ -191,6 +194,9 @@ public class MainFragment extends Fragment implements FriendMap.Listener, DB.Lis
         binding = DataBindingUtil.inflate(inflater, R.layout.fragment_main, container, false);
 
         infoPanel = new InfoPanel(binding.infoPanel, requireContext(), infoPanelListener);
+        binding.infoPanel.addOnLayoutChangeListener((view, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
+            if (top != oldTop || bottom != oldBottom) queueFriendFocus(false);
+        });
         friendMap = FriendMap.create(binding.map);
         friendMap.start(savedInstanceState, this);
         getViewLifecycleOwner().getLifecycle().addObserver(friendMap);
@@ -334,7 +340,10 @@ public class MainFragment extends Fragment implements FriendMap.Listener, DB.Lis
                         if (positionChanged) {
                             if (location == null) removeFriendFromMap(friend.id);
                             else updateFriendSymbolLocation(location);
-                            if (infoPanel.getFriendId() == friend.id) infoPanel.show(friend, location);
+                            if (infoPanel.getFriendId() == friend.id) {
+                                infoPanel.show(friend, location);
+                                if (location != null && friendForCameraToTrack == friend.id) queueFriendFocus(false);
+                            }
                         }
                     });
                 }
@@ -352,6 +361,8 @@ public class MainFragment extends Fragment implements FriendMap.Listener, DB.Lis
         friendMap = null;
         isFlyingCameraToMyLocation = false;
         infoPanel = null;
+        friendFocusQueued = false;
+        zoomToFriend = false;
         binding = null;
 
         super.onDestroyView();
@@ -505,17 +516,41 @@ public class MainFragment extends Fragment implements FriendMap.Listener, DB.Lis
         friendForCameraToTrack = fr.id;
         if (mapReady()) friendMap.setSelected(friendForCameraToTrack);
         binding.myLocationFab.setSelected(false);
-        var zoom = Math.max(friendMap.getCameraPosition().zoom, Constants.DEFAULT_ZOOM_LEVEL);
-        CameraPosition cp = new CameraPosition.Builder()
-                .target(fs.getLatLng())
-                .zoom(zoom)
-                .bearing(0)
-                .tilt(0).build();
-        friendMap.animateCamera(cp);
-
-        var loc = fs.getLocation();
-        showInfoPanel(fr, loc);
+        showInfoPanel(fr, fs.getLocation());
+        queueFriendFocus(true);
         fs.setErrorCircleVisible(true);
+    }
+
+    private void queueFriendFocus(boolean zoomIn) {
+        if (binding == null || !mapReady() || friendForCameraToTrack <= 0
+                || infoPanel.getFriendId() != friendForCameraToTrack) return;
+        zoomToFriend |= zoomIn;
+        if (friendFocusQueued) return;
+        friendFocusQueued = true;
+        OneShotPreDrawListener.add(binding.getRoot(), () -> {
+            friendFocusQueued = false;
+            boolean zoom = zoomToFriend;
+            zoomToFriend = false;
+            if (binding == null || !mapReady() || friendForCameraToTrack <= 0
+                    || infoPanel.getFriendId() != friendForCameraToTrack) return;
+            var pin = friendMap.get(friendForCameraToTrack);
+            if (pin == null) return;
+            View map = binding.getRoot().findViewById(R.id.map);
+            int top = Math.max(map.getTop(), binding.banners.getBottom());
+            int bottom = Math.max(top, Math.min(map.getBottom(), binding.infoPanel.getTop()));
+            double lift = Math.max(0, (map.getTop() + map.getBottom() - top - bottom) / 2.0);
+            CameraPosition current = friendMap.getCameraPosition();
+            double targetZoom = zoom ? Math.max(current.zoom, Constants.DEFAULT_ZOOM_LEVEL) : current.zoom;
+            LatLng target = friendMap.targetAboveCard(pin.getLatLng(), targetZoom, lift);
+            double worldPixels = friendMap.worldWidthAtZoomZero() * Math.pow(2, targetZoom);
+            double toleranceMeters = 16 * 40_075_017
+                    * Math.cos(Math.toRadians(target.getLatitude())) / worldPixels;
+            if (Math.abs(targetZoom - current.zoom) < .01 && current.target != null
+                    && current.target.distanceTo(target) < toleranceMeters
+                    && Math.abs(current.tilt) < .01 && Math.abs(current.bearing) < .01) return;
+            friendMap.animateCamera(new CameraPosition.Builder().target(target).zoom(targetZoom).bearing(0).tilt(0).build());
+        });
+        binding.getRoot().invalidate();
     }
 
     @UiThread
@@ -838,13 +873,10 @@ public class MainFragment extends Fragment implements FriendMap.Listener, DB.Lis
         friendForCameraToTrack = fs.getFriendId();
         if (mapReady()) friendMap.setSelected(friendForCameraToTrack);
 
-        // move the camera to the friend
-        friendMap.animateCenter(fs.getLatLng());
-
         fs.setErrorCircleVisible(true);
 
         if (infoPanel.getFriendId() == fs.getFriendId()) {
-            // we're already showing this friend in the info panel
+            queueFriendFocus(false);
             return;
         }
 
@@ -861,6 +893,7 @@ public class MainFragment extends Fragment implements FriendMap.Listener, DB.Lis
                     public void run() {
                         if (binding != null && friendForCameraToTrack == friendId) {
                             showInfoPanel(friend, fs.getLocation());
+                            queueFriendFocus(false);
                         }
                     }
                 });
@@ -1088,7 +1121,7 @@ public class MainFragment extends Fragment implements FriendMap.Listener, DB.Lis
 
         // if the camera is tracking this friend, update the camera position
         if (friendForCameraToTrack == loc.friendId && mapReady()) {
-            friendMap.animateCenter(new LatLng(loc.latitude, loc.longitude));
+            queueFriendFocus(false);
         }
     }
 
