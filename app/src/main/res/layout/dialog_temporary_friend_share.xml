@@ -34,6 +34,6 @@
         android:layout_marginTop="8dp"
         android:text="@string/temporary_share_start"
         android:textAllCaps="false"
-        android:textColor="@android:color/white"
+        android:textColor="@color/action_on_fill"
         app:backgroundTint="@color/temporary_share_start_fill" />
 </LinearLayout>

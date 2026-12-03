@@ -920,7 +920,7 @@ public class InfoPanel {
         if (!android.text.TextUtils.equals(temporaryShareButton.getText(), title)) {
             temporaryShareButton.setText(title);
             temporaryShareButton.setBackgroundTintList(ContextCompat.getColorStateList(context,
-                    outgoingVisible ? R.color.action_destructive : R.color.zood_blue));
+                    outgoingVisible ? R.color.action_destructive : R.color.action_blue));
         }
     }
 
