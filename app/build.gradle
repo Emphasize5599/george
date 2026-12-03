@@ -30,8 +30,8 @@ android {
         compileSdk = 36
         minSdkVersion 29
         targetSdkVersion 36
-        versionCode 122
-        versionName "1.1.52-family"
+        versionCode 123
+        versionName "1.1.53-family"
         multiDexEnabled = true
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         resourceConfigurations += ['en', 'tr', 'ru']
@@ -104,6 +104,14 @@ android {
     applicationVariants.all { variant ->
         variant.outputs.all { output ->
             outputFileName = "amidst-${variant.flavorName}-${variant.versionName}.apk"
+        }
+    }
+
+    // A Play task with no Maps key would upload a build that cannot open Google Maps.
+    gradle.taskGraph.whenReady { graph ->
+        def play = graph.allTasks.any { it.name.toLowerCase().contains('playstore') }
+        if (play && !mapsKey) {
+            throw new GradleException('Play builds require a Maps SDK key in ~/.config/amidst-stores/maps-api-key.txt (or -PAMIDST_MAPS_KEY_FILE).')
         }
     }
 

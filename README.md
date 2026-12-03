@@ -13,7 +13,7 @@ For isolated UI checks, Debug builds include `xyz.zood.george.LayoutTourActivity
 
 ## Android map variants
 
-The GitHub flavor uses MapLibre. The Play Store flavor uses the native Maps SDK for Android when a Maps key is configured and Google Play Services is available. It uses the standard map and bitmap friend pins without a cloud map ID.
+The GitHub flavor uses MapLibre. The Play Store flavor always uses the native Maps SDK for Android, including the signed-in map and the welcome preview. It does not fall back to MapLibre. A Play build fails without a Maps SDK key. It uses the standard map and bitmap friend pins without a cloud map ID. GitHub releases include that Google Maps APK beside the MapLibre APK. Play closed testing receives the Play bundle from `python3 tools/ship-play.py`, which rejects a bundle that does not contain the Maps SDK.
 
 Read the key from `~/.config/amidst-stores/maps-api-key.txt` or pass `-PAMIDST_MAPS_KEY_FILE=/path/to/key.txt` to Gradle. Restrict the key to the Maps SDK for Android and to the application ID and signing certificate of the APK you will run. The regular Debug certificate differs from the release certificate. Keep the key file outside the repository.
 

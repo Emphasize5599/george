@@ -8,45 +8,56 @@ import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatDelegate;
+import androidx.lifecycle.DefaultLifecycleObserver;
 import androidx.lifecycle.LifecycleOwner;
 
-import org.maplibre.android.MapLibre;
-import org.maplibre.android.camera.CameraPosition;
-import org.maplibre.android.geometry.LatLng;
-import org.maplibre.android.maps.MapLibreMap;
-import org.maplibre.android.maps.MapLibreMapOptions;
-import org.maplibre.android.maps.MapView;
+import com.google.android.gms.maps.GoogleMap;
+import com.google.android.gms.maps.GoogleMapOptions;
+import com.google.android.gms.maps.MapView;
+import com.google.android.gms.maps.model.CameraPosition;
+import com.google.android.gms.maps.model.LatLng;
+import com.google.android.gms.maps.model.MapColorScheme;
 
 import io.pijun.george.Utils;
 
-/** Noninteractive map with the same tile styles used on the signed-in map. */
+/** Noninteractive Google map. The Play flavor does not preview MapLibre. */
 final class CentralParkPreview extends FrameLayout {
     private final ImageView settings;
     private final ImageView locate;
-    private MapLibreMap map;
-    private String style;
+    private final MapView mapView;
+    private GoogleMap map;
     private boolean dark;
 
     CentralParkPreview(Context context, LifecycleOwner lifecycle) {
         super(context);
         setContentDescription(context.getString(R.string.central_park_preview));
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
-        MapLibre.getInstance(context);
-        var options = MapLibreMapOptions.createFromAttributes(context)
-                .textureMode(true)
-                .camera(new CameraPosition.Builder().target(new LatLng(40.778, -73.969)).zoom(13.7).build());
-        var mapView = new MapView(context, options);
+        if (!BuildConfig.GOOGLE_MAPS_CONFIGURED) {
+            throw new IllegalStateException("This Play build has no Maps SDK key, so it cannot open Google Maps.");
+        }
+        var options = new GoogleMapOptions()
+                .compassEnabled(false)
+                .zoomControlsEnabled(false)
+                .mapToolbarEnabled(false)
+                .rotateGesturesEnabled(false)
+                .scrollGesturesEnabled(false)
+                .tiltGesturesEnabled(false)
+                .zoomGesturesEnabled(false)
+                .camera(new CameraPosition(new LatLng(40.778, -73.969), 13.7f, 0f, 0f));
+        mapView = new MapView(context, options);
         mapView.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
         addView(mapView, new LayoutParams(-1, -1));
         mapView.onCreate(null);
-        lifecycle.getLifecycle().addObserver(new MapLibreMapLifecycleObserver(mapView));
+        lifecycle.getLifecycle().addObserver(new MapLifecycle(mapView));
         mapView.getMapAsync(ready -> {
             map = ready;
             var ui = map.getUiSettings();
             ui.setAllGesturesEnabled(false);
             ui.setCompassEnabled(false);
-            applyStyle();
+            ui.setMapToolbarEnabled(false);
+            applyScheme();
         });
 
         var controls = new LinearLayout(context);
@@ -62,18 +73,14 @@ final class CentralParkPreview extends FrameLayout {
     void setAppearance(int appearance) {
         dark = appearance == AppCompatDelegate.MODE_NIGHT_YES
                 || (appearance == AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM && Utils.isNightMode(getContext()));
-        applyStyle();
+        applyScheme();
         tintControl(settings);
         tintControl(locate);
     }
 
-    private void applyStyle() {
+    private void applyScheme() {
         if (map == null) return;
-        String next = dark ? MainFragment.DARK_MAP_STYLE : MainFragment.LIGHT_MAP_STYLE;
-        if (!next.equals(style)) {
-            style = next;
-            map.setStyle(style);
-        }
+        map.setMapColorScheme(dark ? MapColorScheme.DARK : MapColorScheme.LIGHT);
     }
 
     private ImageView addControl(LinearLayout controls, int icon) {
@@ -96,5 +103,17 @@ final class CentralParkPreview extends FrameLayout {
 
     private int dp(int size) {
         return Math.round(size * getResources().getDisplayMetrics().density);
+    }
+
+    private static final class MapLifecycle implements DefaultLifecycleObserver {
+        private final MapView map;
+
+        MapLifecycle(MapView map) { this.map = map; }
+
+        @Override public void onStart(@NonNull LifecycleOwner owner) { map.onStart(); }
+        @Override public void onResume(@NonNull LifecycleOwner owner) { map.onResume(); }
+        @Override public void onPause(@NonNull LifecycleOwner owner) { map.onPause(); }
+        @Override public void onStop(@NonNull LifecycleOwner owner) { map.onStop(); }
+        @Override public void onDestroy(@NonNull LifecycleOwner owner) { map.onDestroy(); }
     }
 }

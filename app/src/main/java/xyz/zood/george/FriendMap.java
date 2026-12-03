@@ -16,6 +16,7 @@ import io.pijun.george.database.FriendRecord;
 
 /** Map and marker operations shared by the two Android renderers. */
 interface FriendMap extends DefaultLifecycleObserver {
+    /** Play builds return Google Maps. The GitHub flavor's stub returns null, and this uses MapLibre. */
     static FriendMap create(MapView placeholder) {
         FriendMap google = GoogleFriendMap.createIfConfigured(placeholder);
         return google == null ? new LibreFriendMap(placeholder) : google;

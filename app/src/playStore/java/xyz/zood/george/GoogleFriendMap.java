@@ -9,8 +9,6 @@ import android.view.ViewGroup;
 import androidx.annotation.NonNull;
 import androidx.lifecycle.LifecycleOwner;
 
-import com.google.android.gms.common.ConnectionResult;
-import com.google.android.gms.common.GoogleApiAvailability;
 import com.google.android.gms.maps.CameraUpdateFactory;
 import com.google.android.gms.maps.GoogleMap;
 import com.google.android.gms.maps.GoogleMapOptions;
@@ -45,12 +43,12 @@ final class GoogleFriendMap implements FriendMap {
         this.view = view;
     }
 
+    /** Always the native Google map. A Play build does not fall back to MapLibre. */
     static FriendMap createIfConfigured(org.maplibre.android.maps.MapView placeholder) {
-        Context context = placeholder.getContext();
-        if (!BuildConfig.GOOGLE_MAPS_CONFIGURED || GoogleApiAvailability.getInstance()
-                .isGooglePlayServicesAvailable(context) != ConnectionResult.SUCCESS) {
-            return null;
+        if (!BuildConfig.GOOGLE_MAPS_CONFIGURED) {
+            throw new IllegalStateException("This Play build has no Maps SDK key, so it cannot open Google Maps.");
         }
+        Context context = placeholder.getContext();
         var options = new GoogleMapOptions().compassEnabled(false).zoomControlsEnabled(false)
                 .mapToolbarEnabled(false).rotateGesturesEnabled(true).tiltGesturesEnabled(true);
         MapView view = new MapView(context, options);

@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""Upload Amidst to Google Play's closed testing track, without the Play Console.
+"""Upload the Google Maps Play build to closed testing, without the Play Console.
+
+This is the playStore flavor (native Maps SDK). It does not upload the MapLibre GitHub flavor.
 
     python3 tools/ship-play.py --notes "What's new…"             # build the Play bundle, upload, roll out to testers
     python3 tools/ship-play.py --notes "…" --skip-build          # upload the bundle already in app/build/outputs
@@ -35,6 +37,7 @@ except ImportError:
 
 ROOT = Path(__file__).resolve().parent.parent
 BUNDLE = ROOT / 'app/build/outputs/bundle/playStoreRelease/app-playStore-release.aab'
+MAPS_KEY = Path(os.path.expanduser('~/.config/amidst-stores/maps-api-key.txt'))
 IMAGES = ROOT / 'fastlane/metadata/android/en-US/images'
 API = 'https://androidpublisher.googleapis.com/androidpublisher/v3/applications'
 UPLOAD = 'https://androidpublisher.googleapis.com/upload/androidpublisher/v3/applications'
@@ -54,6 +57,21 @@ class Play:
         if r.status_code >= 400:
             raise RuntimeError(f'{method} {path} -> {r.status_code}: {r.text[:800]}')
         return r.json() if r.text else {}
+
+
+def require_google_maps(path):
+    """Refuse a bundle that would open MapLibre or a map with no SDK key."""
+    if not MAPS_KEY.is_file():
+        sys.exit(f'No Maps SDK key at {MAPS_KEY}.')
+    key = MAPS_KEY.read_text().strip().encode()
+    if not re.fullmatch(rb'[A-Za-z0-9_-]{30,100}', key):
+        sys.exit('The Maps SDK key file has an invalid format.')
+    data = path.read_bytes()
+    if key not in data:
+        sys.exit(f'{path.name} does not contain the Maps SDK key. Refusing to upload it.')
+    if b'com/google/android/gms/maps' not in data and b'com.google.android.gms.maps' not in data:
+        sys.exit(f'{path.name} does not contain the Google Maps SDK. Refusing to upload it.')
+    print(f'{path.name} is a Google Maps build: Maps SDK key and play-services-maps are present.')
 
 
 def version_code():
@@ -89,6 +107,7 @@ def main():
         if not args.listing_only:
             if not BUNDLE.exists():
                 sys.exit(f'No bundle at {BUNDLE}; run without --skip-build.')
+            require_google_maps(BUNDLE)
             highest = max([int(c) for t in play.call('GET', f'/edits/{edit}/tracks').get('tracks', [])
                            for r in t.get('releases', []) for c in r.get('versionCodes', [])] or [0])
             if code <= highest:
