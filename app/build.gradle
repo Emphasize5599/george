@@ -11,6 +11,13 @@ def firebaseConfig = {
             projectId: g.project_info.project_id, senderId: g.project_info.project_number]
 }()
 
+// Optional native Google map for the Google-enabled flavor. Use the local key file or override its path.
+def mapsKeyFile = file(project.findProperty('AMIDST_MAPS_KEY_FILE') ?:
+        "${System.getProperty('user.home')}/.config/amidst-stores/maps-api-key.txt")
+def mapsKey = mapsKeyFile.isFile() ? mapsKeyFile.getText('UTF-8').trim() : ''
+if (mapsKey && !(mapsKey ==~ /[A-Za-z0-9_-]{30,100}/)) {
+    throw new GradleException('The configured Maps SDK key file has an invalid format.')
+}
 android {
     buildFeatures {
         dataBinding = true
@@ -78,6 +85,8 @@ android {
         }
         playStore {
             dimension "channel"
+            manifestPlaceholders += [amidstMapsApiKey: mapsKey]
+            buildConfigField "boolean", "GOOGLE_MAPS_CONFIGURED", mapsKey ? "true" : "false"
             buildConfigField "String", "FIREBASE_APP_ID", "\"${firebaseConfig.appId}\""
             buildConfigField "String", "FIREBASE_API_KEY", "\"${firebaseConfig.apiKey}\""
             buildConfigField "String", "FIREBASE_PROJECT_ID", "\"${firebaseConfig.projectId}\""
@@ -153,6 +162,7 @@ dependencies {
     // Push delivery (see xyz.zood.george.push): UnifiedPush in both builds; Firebase only in the Play build.
     implementation 'org.unifiedpush.android:connector:3.3.6'
     playStoreImplementation 'com.google.firebase:firebase-messaging:26.0.2'
+    playStoreImplementation 'com.google.android.gms:play-services-maps:19.2.0'
     implementation 'org.maplibre.gl:android-plugin-annotation-v9:3.0.2'
 
     // jetpack libs

@@ -36,15 +36,7 @@ import androidx.lifecycle.ViewModelProvider;
 
 import org.maplibre.android.MapLibre;
 import org.maplibre.android.camera.CameraPosition;
-import org.maplibre.android.camera.CameraUpdate;
-import org.maplibre.android.camera.CameraUpdateFactory;
 import org.maplibre.android.geometry.LatLng;
-import org.maplibre.android.maps.MapLibreMap;
-import org.maplibre.android.maps.OnMapReadyCallback;
-import org.maplibre.android.plugins.annotation.OnSymbolClickListener;
-import org.maplibre.android.plugins.annotation.Symbol;
-import org.maplibre.android.plugins.annotation.SymbolManager;
-import org.maplibre.android.style.sources.GeoJsonOptions;
 
 import java.util.ArrayList;
 import java.util.Locale;
@@ -86,7 +78,7 @@ import xyz.zood.george.widget.ZoodDialog;
 
 import xyz.zood.george.service.LiveRequestService;
 
-public class MainFragment extends Fragment implements OnMapReadyCallback, DB.Listener, AuthenticationManager.Listener, OnSymbolClickListener, LocationListenerCompat {
+public class MainFragment extends Fragment implements FriendMap.Listener, DB.Listener, AuthenticationManager.Listener, LocationListenerCompat {
 
     private static final String STATE_CONTACT_LINK_FRIEND = "contact_link_friend";
 
@@ -101,9 +93,7 @@ public class MainFragment extends Fragment implements OnMapReadyCallback, DB.Lis
     private FragmentMainBinding binding;
     private long friendForCameraToTrack = -1;
     private FriendshipManager friendshipManager;
-    private MapLibreMap mlMap;
-    private final MapLibreMap.OnCameraMoveListener compassCameraMoveListener = this::updateCompass;
-    private final MapLibreMap.OnCameraIdleListener compassCameraIdleListener = this::updateCompass;
+    private FriendMap friendMap;
     private InfoPanel infoPanel;
     private boolean isFlyingCameraToMyLocation = false;
     private KeyPair keyPair;
@@ -116,11 +106,8 @@ public class MainFragment extends Fragment implements OnMapReadyCallback, DB.Lis
     @Nullable private byte[] contactLinkFriendId;
     private LocationManager locationManager;
     private LocationRequestCompat locationRequestCmp;
-    @Nullable private FriendSymbolTracker symbolTracker;
-    private MyLocationSymbol myLocationSymbol;
     private ClientNotConnectedNotifier notConnectedNotifier;
     private OscarSocket oscarSocket;
-    private SymbolManager symbolManager;
     private MainViewModel viewModel;
 
     @NonNull
@@ -204,8 +191,9 @@ public class MainFragment extends Fragment implements OnMapReadyCallback, DB.Lis
         binding = DataBindingUtil.inflate(inflater, R.layout.fragment_main, container, false);
 
         infoPanel = new InfoPanel(binding.infoPanel, requireContext(), infoPanelListener);
-        binding.map.getMapAsync(this);
-        binding.map.onCreate(savedInstanceState);
+        friendMap = FriendMap.create(binding.map);
+        friendMap.start(savedInstanceState, this);
+        getViewLifecycleOwner().getLifecycle().addObserver(friendMap);
 
         viewModel.getFriendTileClick().observe(getViewLifecycleOwner(), event -> {
             FriendRecord friend = event.getEventIfNotHandled();
@@ -243,7 +231,7 @@ public class MainFragment extends Fragment implements OnMapReadyCallback, DB.Lis
             public void onClick(View v) {
                 binding.myLocationFab.setSelected(true);
                 friendForCameraToTrack = 0;
-                if (symbolTracker != null) symbolTracker.setSelected(friendForCameraToTrack);
+                if (mapReady()) friendMap.setSelected(friendForCameraToTrack);
                 flyCameraToMyLocation();
 
                 // if we're showing the avatar info, hide it
@@ -252,8 +240,8 @@ public class MainFragment extends Fragment implements OnMapReadyCallback, DB.Lis
             }
         });
         binding.pointNorth.setOnClickListener(view -> {
-            if (mlMap != null) {
-                mlMap.animateCamera(CameraUpdateFactory.bearingTo(0));
+            if (mapReady()) {
+                friendMap.animateCamera(new CameraPosition.Builder(friendMap.getCameraPosition()).bearing(0).build());
             }
         });
         binding.timedShareFab.setOnClickListener(new View.OnClickListener() {
@@ -273,7 +261,6 @@ public class MainFragment extends Fragment implements OnMapReadyCallback, DB.Lis
         AvatarManager.addListener(avatarListener);
         Nicknames.observe(namesChanged);
 
-        getLifecycle().addObserver(new MapLibreMapLifecycleObserver(binding.map));
         getLifecycle().addObserver(new BackgroundDataRestrictionNotifier(requireActivity(), binding.banners));
         bgLocationPermissionNotifier = new BackgroundLocationPermissionNotifier(requireActivity(), binding.banners);
         getLifecycle().addObserver(bgLocationPermissionNotifier);
@@ -340,7 +327,7 @@ public class MainFragment extends Fragment implements OnMapReadyCallback, DB.Lis
                     var location = TemporaryFriendShares.displayLocation(friend, DB.get().getFriendLocation(friend.id));
                     App.runOnUiThread(() -> {
                         if (binding == null || !observingTemporaryShares) return;
-                        var previous = symbolTracker == null ? null : symbolTracker.get(friend.id);
+                        var previous = !mapReady() ? null : friendMap.get(friend.id);
                         boolean positionChanged = previous == null ? location != null
                                 : location == null || previous.getLocation().time != location.time;
                         if (positionChanged) {
@@ -361,13 +348,8 @@ public class MainFragment extends Fragment implements OnMapReadyCallback, DB.Lis
         DB.get().removeListener(this);
         AvatarManager.removeListener(avatarListener);
         viewModel.setNicknameDraft(-1, null);
-        symbolTracker = null;
-        if (mlMap != null) {
-            mlMap.removeOnCameraMoveListener(compassCameraMoveListener);
-            mlMap.removeOnCameraIdleListener(compassCameraIdleListener);
-        }
-        mlMap = null;
-        myLocationSymbol = null;
+        friendMap = null;
+        isFlyingCameraToMyLocation = false;
         infoPanel = null;
         binding = null;
 
@@ -379,7 +361,7 @@ public class MainFragment extends Fragment implements OnMapReadyCallback, DB.Lis
         super.onLowMemory();
 
         if (binding != null) {
-            binding.map.onLowMemory();
+            if (friendMap != null) friendMap.onLowMemory();
         }
     }
 
@@ -389,7 +371,7 @@ public class MainFragment extends Fragment implements OnMapReadyCallback, DB.Lis
         outState.putByteArray(STATE_CONTACT_LINK_FRIEND, contactLinkFriendId);
 
         if (binding != null) {
-            binding.map.onSaveInstanceState(outState);
+            if (friendMap != null) friendMap.saveState(outState);
         }
     }
 
@@ -437,8 +419,8 @@ public class MainFragment extends Fragment implements OnMapReadyCallback, DB.Lis
         UpdateStatusTracker.removeListener(updateStatusTrackerListener);
 
         // save the camera position
-        if (mlMap != null) {
-            Prefs.get(requireContext()).setCameraPosition(mlMap.getCameraPosition());
+        if (mapReady()) {
+            Prefs.get(requireContext()).setCameraPosition(friendMap.getCameraPosition());
         }
 
         // stop location updates
@@ -446,14 +428,14 @@ public class MainFragment extends Fragment implements OnMapReadyCallback, DB.Lis
             LocationManagerCompat.removeUpdates(locationManager, this);
         }
 
-        oscarSocket.disconnect();
+        if (oscarSocket != null) oscarSocket.disconnect();
     }
 
     //endregion
 
     @WorkerThread
     private void addMapMarker(@NonNull FriendRecord friend, @NonNull FriendLocation loc) {
-        if (mlMap == null) {
+        if (!mapReady()) {
             return;
         }
         Context ctx = getContext();
@@ -465,43 +447,32 @@ public class MainFragment extends Fragment implements OnMapReadyCallback, DB.Lis
         App.runOnUiThread(new UiRunnable() {
             @Override
             public void run() {
-                if (symbolTracker == null) {
+                if (!mapReady()) {
                     return;
                 }
-                symbolTracker.put(requireContext(), icon, friend, loc);
+                friendMap.put(requireContext(), icon, friend, loc);
             }
         });
     }
 
     private void flyCameraToMyLocation() {
-        if (mlMap == null || myLocationSymbol == null) {
+        if (!mapReady()) {
             return;
         }
 
-        LatLng ll = myLocationSymbol.getLatLng();
+        LatLng ll = friendMap.myLocation();
         if (ll == null) {
             return;
         }
 
-        double zoom = Math.max(mlMap.getCameraPosition().zoom, Constants.DEFAULT_ZOOM_LEVEL);
+        double zoom = Math.max(friendMap.getCameraPosition().zoom, Constants.DEFAULT_ZOOM_LEVEL);
         var cp = new CameraPosition.Builder()
                 .zoom(zoom)
                 .target(ll)
                 .bearing(0)
                 .tilt(0).build();
-        CameraUpdate cu = CameraUpdateFactory.newCameraPosition(cp);
         isFlyingCameraToMyLocation = true;
-        mlMap.animateCamera(cu, new MapLibreMap.CancelableCallback() {
-            @Override
-            public void onCancel() {
-                isFlyingCameraToMyLocation = false;
-            }
-
-            @Override
-            public void onFinish() {
-                isFlyingCameraToMyLocation = false;
-            }
-        });
+        friendMap.animateCamera(cp, () -> isFlyingCameraToMyLocation = false);
     }
 
     private void onFriendSelected(@NonNull FriendRecord fr) {
@@ -510,12 +481,12 @@ public class MainFragment extends Fragment implements OnMapReadyCallback, DB.Lis
             return;
         }
 
-        var fs = symbolTracker == null ? null : symbolTracker.get(fr.id);
+        var fs = !mapReady() ? null : friendMap.get(fr.id);
         if (fs == null) {
             friendForCameraToTrack = -1;
-            if (symbolTracker != null) {
-                symbolTracker.setSelected(friendForCameraToTrack);
-                symbolTracker.hideErrorCircle();
+            if (mapReady()) {
+                friendMap.setSelected(friendForCameraToTrack);
+                friendMap.hideErrorCircle();
             }
             showInfoPanel(fr, null);
             return;
@@ -523,7 +494,7 @@ public class MainFragment extends Fragment implements OnMapReadyCallback, DB.Lis
 
         // were we tracking another friend before? If so, we need to hide their error circle
         if (friendForCameraToTrack != -1) {
-            var prevFriend = symbolTracker.get(friendForCameraToTrack);
+            var prevFriend = friendMap.get(friendForCameraToTrack);
             if (prevFriend != null) {
                 prevFriend.setErrorCircleVisible(false);
             }
@@ -531,16 +502,15 @@ public class MainFragment extends Fragment implements OnMapReadyCallback, DB.Lis
 
         // the camera should track this friend
         friendForCameraToTrack = fr.id;
-        if (symbolTracker != null) symbolTracker.setSelected(friendForCameraToTrack);
+        if (mapReady()) friendMap.setSelected(friendForCameraToTrack);
         binding.myLocationFab.setSelected(false);
-        var zoom = Math.max(mlMap.getCameraPosition().zoom, Constants.DEFAULT_ZOOM_LEVEL);
+        var zoom = Math.max(friendMap.getCameraPosition().zoom, Constants.DEFAULT_ZOOM_LEVEL);
         CameraPosition cp = new CameraPosition.Builder()
                 .target(fs.getLatLng())
                 .zoom(zoom)
                 .bearing(0)
                 .tilt(0).build();
-        var cu = CameraUpdateFactory.newCameraPosition(cp);
-        mlMap.animateCamera(cu);
+        friendMap.animateCamera(cp);
 
         var loc = fs.getLocation();
         showInfoPanel(fr, loc);
@@ -696,10 +666,10 @@ public class MainFragment extends Fragment implements OnMapReadyCallback, DB.Lis
 
     //region OnMapReadyCallback
 
-    private void updateCompass() {
-        if (mlMap == null || binding == null) return;
+    @Override public void onCameraChanged() {
+        if (!mapReady() || binding == null) return;
 
-        double bearing = Math.IEEEremainder(mlMap.getCameraPosition().bearing, 360);
+        double bearing = Math.IEEEremainder(friendMap.getCameraPosition().bearing, 360);
         boolean rotated = Math.abs(bearing) > 1;
         binding.pointNorth.setVisibility(rotated ? View.VISIBLE : View.GONE);
         if (rotated) {
@@ -709,62 +679,33 @@ public class MainFragment extends Fragment implements OnMapReadyCallback, DB.Lis
         }
     }
 
-    @Override
-    public void onMapReady(@NonNull MapLibreMap map) {
-        if (binding == null) return;
-        this.mlMap = map;
-        map.addOnCameraMoveListener(compassCameraMoveListener);
-        map.addOnCameraIdleListener(compassCameraIdleListener);
-        String mapStyle = Utils.isNightMode(requireContext()) ? DARK_MAP_STYLE : LIGHT_MAP_STYLE;
-        map.setStyle(mapStyle, style -> {
-            GeoJsonOptions gjOpts = new GeoJsonOptions().withTolerance(0.05f);
-            this.symbolManager = new SymbolManager(binding.map, mlMap, style, null, null, gjOpts);
-            symbolManager.addClickListener(this);
-            symbolManager.setIconAllowOverlap(true);
-            symbolManager.setTextAllowOverlap(true);
-            symbolTracker = new FriendSymbolTracker(symbolManager, map, style);
-            myLocationSymbol = new MyLocationSymbol(symbolManager, map, style);
-
-            /*
-             * We add the listener here to make sure this listener is fired AFTER the
-             * symbolManager's click listener. That way we can consume the clicks on symbol's first
-             * before the event is propagated to the map click listener. If we don't control the
-             * order we add the click listener, then it would be possible for the OnMapClickListener
-             * to receive events first and THEN the symbol manager's click listener. That ends up
-             * causing weird UI bugs. Hopefully a future version of the SDK will only send events to
-             * the most specific items first and we won't need to rely on this hack anymore.
-             * https://github.com/mapbox/mapbox-gl-native/issues/15718#issuecomment-983202888
-             */
-            map.addOnMapClickListener(new MapLibreMap.OnMapClickListener() {
-                @Override
-                public boolean onMapClick(@NonNull LatLng latLng) {
-                    friendForCameraToTrack = -1;
-                    if (symbolTracker != null) symbolTracker.setSelected(friendForCameraToTrack);
-                    binding.myLocationFab.setSelected(false);
-                    infoPanel.hide();
-                    binding.timedShareFab.setVisibility(View.VISIBLE);
-                    symbolTracker.hideErrorCircle();
-
-                    return false; // don't intercept the event
-                }
-            });
-        });
-        var pos = Prefs.get(requireContext()).getCameraPosition();
-        if (pos != null) {
-            map.moveCamera(CameraUpdateFactory.newCameraPosition(pos));
+    @Override public void onMapTapped() {
+        friendForCameraToTrack = -1;
+        if (mapReady()) {
+            friendMap.setSelected(friendForCameraToTrack);
+            friendMap.hideErrorCircle();
         }
-        updateCompass();
-        map.addOnFlingListener(new MapLibreMap.OnFlingListener() {
-            @Override
-            public void onFling() {
-                if (isFlyingCameraToMyLocation) {
-                    return;
-                }
-                friendForCameraToTrack = -1;
-                if (symbolTracker != null) symbolTracker.setSelected(friendForCameraToTrack);
-                binding.myLocationFab.setSelected(false);
-            }
-        });
+        binding.myLocationFab.setSelected(false);
+        infoPanel.hide();
+        binding.timedShareFab.setVisibility(View.VISIBLE);
+    }
+
+    @Override public void onPan() {
+        if (isFlyingCameraToMyLocation) return;
+        friendForCameraToTrack = -1;
+        if (mapReady()) friendMap.setSelected(friendForCameraToTrack);
+        binding.myLocationFab.setSelected(false);
+    }
+
+    private boolean mapReady() {
+        return friendMap != null && friendMap.isReady();
+    }
+
+    @Override public void onReady() {
+        if (binding == null || !mapReady()) return;
+        var pos = Prefs.get(requireContext()).getCameraPosition();
+        if (pos != null) friendMap.moveCamera(pos);
+        onCameraChanged();
 
         // add markers for all friends
         App.runInBackground(new WorkerRunnable() {
@@ -835,20 +776,20 @@ public class MainFragment extends Fragment implements OnMapReadyCallback, DB.Lis
 
     @UiThread
     private void removeFriendFromMap(long friendId) {
-        if (symbolTracker == null) {
+        if (!mapReady()) {
             return;
         }
 
-        symbolTracker.removeFriend(friendId);
+        friendMap.removeFriend(friendId);
     }
 
     @UiThread
     private void updateFriendSymbolLocation(@NonNull FriendLocation loc) {
-        if (symbolTracker == null) {
+        if (!mapReady()) {
             return;
         }
         // check if we already have a symbol for this friend
-        FriendSymbol fs = symbolTracker.get(loc.friendId);
+        FriendMap.Pin fs = friendMap.get(loc.friendId);
         if (fs == null) {
             App.runInBackground(new WorkerRunnable() {
                 @Override
@@ -870,28 +811,23 @@ public class MainFragment extends Fragment implements OnMapReadyCallback, DB.Lis
 
     // region OnSymbolClickListener
 
-    @Override
-    public boolean onAnnotationClick(Symbol symbol) {
-        L.i("onAnnotationClick");
-        if (symbol.equals(myLocationSymbol.getSymbol())) {
+    @Override public void onMarkerTapped(long friendId) {
+        if (binding == null || !mapReady()) return;
+        if (friendId == 0) {
             infoPanel.hide();
             binding.timedShareFab.setVisibility(View.VISIBLE);
-            return true;
+            return;
         }
 
-        if (symbolTracker == null) {
-            return true;
-        }
-
-        var fs = symbolTracker.get(symbol);
+        var fs = friendMap.get(friendId);
         if (fs == null) {
             // what did we click on?
-            return true;
+            return;
         }
 
         // is the friend that was clicked different from the one we're currently tracking?
         if (friendForCameraToTrack != fs.getFriendId()) {
-            var prevFriendSymbol = symbolTracker.get(friendForCameraToTrack);
+            var prevFriendSymbol = friendMap.get(friendForCameraToTrack);
             if (prevFriendSymbol != null) {
                 prevFriendSymbol.setErrorCircleVisible(false);
             }
@@ -899,17 +835,16 @@ public class MainFragment extends Fragment implements OnMapReadyCallback, DB.Lis
 
         // make the camera track this friend
         friendForCameraToTrack = fs.getFriendId();
-        if (symbolTracker != null) symbolTracker.setSelected(friendForCameraToTrack);
+        if (mapReady()) friendMap.setSelected(friendForCameraToTrack);
 
         // move the camera to the friend
-        var update = CameraUpdateFactory.newLatLng(fs.getLatLng());
-        mlMap.animateCamera(update);
+        friendMap.animateCenter(fs.getLatLng());
 
         fs.setErrorCircleVisible(true);
 
         if (infoPanel.getFriendId() == fs.getFriendId()) {
             // we're already showing this friend in the info panel
-            return true;
+            return;
         }
 
         // retrieve the FriendRecord so we can show the info panel
@@ -923,14 +858,14 @@ public class MainFragment extends Fragment implements OnMapReadyCallback, DB.Lis
                 App.runOnUiThread(new UiRunnable() {
                     @Override
                     public void run() {
-                        showInfoPanel(friend, fs.getLocation());
+                        if (binding != null && friendForCameraToTrack == friendId) {
+                            showInfoPanel(friend, fs.getLocation());
+                        }
                     }
                 });
             }
         });
 
-
-        return true;
     }
 
     //endregion
@@ -997,11 +932,11 @@ public class MainFragment extends Fragment implements OnMapReadyCallback, DB.Lis
         public void onInfoPanelCloseRequested() {
             // Same as tapping an empty spot on the map.
             friendForCameraToTrack = -1;
-            if (symbolTracker != null) symbolTracker.setSelected(friendForCameraToTrack);
+            if (mapReady()) friendMap.setSelected(friendForCameraToTrack);
             binding.myLocationFab.setSelected(false);
             infoPanel.hide();
             binding.timedShareFab.setVisibility(View.VISIBLE);
-            if (symbolTracker != null) symbolTracker.hideErrorCircle();
+            if (mapReady()) friendMap.hideErrorCircle();
         }
 
         @Override
@@ -1151,9 +1086,8 @@ public class MainFragment extends Fragment implements OnMapReadyCallback, DB.Lis
         updateFriendSymbolLocation(loc);
 
         // if the camera is tracking this friend, update the camera position
-        if (friendForCameraToTrack == loc.friendId && mlMap != null) {
-            var update = CameraUpdateFactory.newLatLng(new LatLng(loc.latitude, loc.longitude));
-            mlMap.animateCamera(update);
+        if (friendForCameraToTrack == loc.friendId && mapReady()) {
+            friendMap.animateCenter(new LatLng(loc.latitude, loc.longitude));
         }
     }
 
@@ -1171,7 +1105,7 @@ public class MainFragment extends Fragment implements OnMapReadyCallback, DB.Lis
         if (friend != null && friend.id == friendId) {
             infoPanel.hide();
             friendForCameraToTrack = -1;
-            if (symbolTracker != null) symbolTracker.setSelected(friendForCameraToTrack);
+            if (mapReady()) friendMap.setSelected(friendForCameraToTrack);
             binding.timedShareFab.setVisibility(View.VISIBLE);
         }
     }
@@ -1312,11 +1246,11 @@ public class MainFragment extends Fragment implements OnMapReadyCallback, DB.Lis
                     App.runOnUiThread(new UiRunnable() {
                         @Override
                         public void run() {
-                            if (symbolTracker == null) {
+                            if (!mapReady()) {
                                 return;
                             }
 
-                            FriendSymbol s = symbolTracker.get(friend.id);
+                            FriendMap.Pin s = friendMap.get(friend.id);
                             if (s != null) {
                                 s.onAvatarUpdated(icon);
                             }
@@ -1429,16 +1363,15 @@ public class MainFragment extends Fragment implements OnMapReadyCallback, DB.Lis
             @Override
             public void run() {
                 Context ctx = getContext();
-                if (ctx == null || myLocationSymbol == null) {
+                if (ctx == null || !mapReady()) {
                     return;
                 }
-                myLocationSymbol.updateLocation(ctx, location);
+                friendMap.updateMyLocation(ctx, location);
 
                 // if the camera is tracking the user, update the camera position
                 if (friendForCameraToTrack == 0) {
-                    if (mlMap != null && !isFlyingCameraToMyLocation) {
-                        var update = CameraUpdateFactory.newLatLng(new LatLng(location.getLatitude(), location.getLongitude()));
-                        mlMap.animateCamera(update);
+                    if (mapReady() && !isFlyingCameraToMyLocation) {
+                        friendMap.animateCenter(new LatLng(location.getLatitude(), location.getLongitude()));
                     }
                 }
             }

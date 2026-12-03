@@ -1,0 +1,64 @@
+package xyz.zood.george;
+
+import android.content.Context;
+import android.graphics.Bitmap;
+import android.location.Location;
+import android.os.Bundle;
+
+import androidx.lifecycle.DefaultLifecycleObserver;
+
+import org.maplibre.android.camera.CameraPosition;
+import org.maplibre.android.geometry.LatLng;
+import org.maplibre.android.maps.MapView;
+
+import io.pijun.george.database.FriendLocation;
+import io.pijun.george.database.FriendRecord;
+
+/** Map and marker operations shared by the two Android renderers. */
+interface FriendMap extends DefaultLifecycleObserver {
+    static FriendMap create(MapView placeholder) {
+        FriendMap google = GoogleFriendMap.createIfConfigured(placeholder);
+        return google == null ? new LibreFriendMap(placeholder) : google;
+    }
+
+    interface Listener {
+        void onReady();
+        void onCameraChanged();
+        void onPan();
+        void onMapTapped();
+        void onMarkerTapped(long friendId);
+    }
+
+    interface Pin {
+        long getFriendId();
+        LatLng getLatLng();
+        FriendLocation getLocation();
+        void onAvatarUpdated(Bitmap icon);
+        void updateLocation(FriendLocation location);
+        void setErrorCircleVisible(boolean visible);
+    }
+
+    void start(Bundle state, Listener listener);
+    void onLowMemory();
+    void saveState(Bundle state);
+    boolean isReady();
+    CameraPosition getCameraPosition();
+    void moveCamera(CameraPosition position);
+    void animateCamera(CameraPosition position, Runnable finished);
+
+    default void animateCamera(CameraPosition position) {
+        animateCamera(position, null);
+    }
+
+    default void animateCenter(LatLng center) {
+        animateCamera(new CameraPosition.Builder(getCameraPosition()).target(center).build());
+    }
+
+    Pin get(long friendId);
+    void put(Context context, Bitmap icon, FriendRecord friend, FriendLocation location);
+    void removeFriend(long friendId);
+    void setSelected(long friendId);
+    void hideErrorCircle();
+    LatLng myLocation();
+    void updateMyLocation(Context context, Location location);
+}

@@ -10,6 +10,20 @@ The profile tile opens Account, where the shared nickname can be edited. Change 
 
 For isolated UI checks, Debug builds include `xyz.zood.george.LayoutTourActivity`. Use it only on a dedicated tour emulator: it refuses signed-in devices and supplies a fictional username without keys or an access token. Release builds exclude this activity. Run one emulator/simulator at a time and always cold boot; do not overlap release optimization with simulator verification on the8GB development Mac.
 
+
+## Android map variants
+
+The GitHub flavor uses MapLibre. The Play Store flavor uses the native Maps SDK for Android when a Maps key is configured and Google Play Services is available. It uses the standard map and bitmap friend pins without a cloud map ID.
+
+Read the key from `~/.config/amidst-stores/maps-api-key.txt` or pass `-PAMIDST_MAPS_KEY_FILE=/path/to/key.txt` to Gradle. Restrict the key to the Maps SDK for Android and to the application ID and signing certificate of the APK you will run. The regular Debug certificate differs from the release certificate. Keep the key file outside the repository.
+
+The Debug-only `map-provider` tour scene draws a fictional pin on the selected renderer without signing in. On a clean tour emulator, load it with:
+
+```sh
+adb shell am start -n com.bensanzone.amidst/xyz.zood.george.LayoutTourActivity --es scene map-provider
+```
+
+
 # Zood Location Android
 
 Zood Location is an easy to use location sharing app leveraging end-to-end encryption.

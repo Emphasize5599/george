@@ -69,6 +69,10 @@ public class LayoutTourActivity extends AppCompatActivity {
         if (scene != null && scene.startsWith("store-")) java.util.Arrays.fill(fixtureAccount, (byte) 60);
         Prefs.get(this).setUserId(fixtureAccount);
 
+        if ("map-provider".equals(scene)) {
+            showMapProvider(state);
+            return;
+        }
         if (scene != null && scene.startsWith("store-")) {
             StoreTour.show(this, scene, state);
             return;
@@ -109,6 +113,40 @@ public class LayoutTourActivity extends AppCompatActivity {
                     .replace(R.id.fragment_host, new SettingsFragment())
                     .commit();
         }
+    }
+
+    private void showMapProvider(@Nullable Bundle state) {
+        org.maplibre.android.MapLibre.getInstance(this);
+        var host = new FrameLayout(this);
+        var placeholder = new org.maplibre.android.maps.MapView(this);
+        placeholder.setId(View.generateViewId());
+        host.addView(placeholder, new FrameLayout.LayoutParams(-1, -1));
+        setContentView(host);
+        var renderer = FriendMap.create(placeholder);
+        getLifecycle().addObserver(renderer);
+        renderer.start(state, new FriendMap.Listener() {
+            @Override public void onReady() {
+                var point = new org.maplibre.android.geometry.LatLng(37.8199, -122.4783);
+                renderer.moveCamera(new org.maplibre.android.camera.CameraPosition.Builder()
+                        .target(point).zoom(14).build());
+                var friend = TourFixtures.friend("alexdemo");
+                var icon = io.pijun.george.view.AvatarRenderer.getFriendBitmap(
+                        LayoutTourActivity.this, friend.user, R.dimen.thirtySix);
+                renderer.put(LayoutTourActivity.this, icon, friend, TourFixtures.location());
+                android.util.Log.i("AmidstMapTour", renderer.getClass().getSimpleName() + " ready");
+            }
+
+            @Override public void onCameraChanged() {}
+            @Override public void onPan() {}
+            @Override public void onMapTapped() { renderer.hideErrorCircle(); }
+            @Override public void onMarkerTapped(long friendId) {
+                var pin = renderer.get(friendId);
+                if (pin == null) return;
+                renderer.setSelected(friendId);
+                pin.setErrorCircleVisible(true);
+                android.util.Log.i("AmidstMapTour", "Fictional friend marker tapped");
+            }
+        });
     }
 
     public static class TourSharingOverviewFragment extends SharingOverviewFragment {

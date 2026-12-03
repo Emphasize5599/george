@@ -30,7 +30,7 @@ import io.pijun.george.database.FriendRecord;
 import xyz.zood.george.animation.PointGeoJsonSource;
 import xyz.zood.george.animation.SymbolPosition;
 
-public class FriendSymbol implements MapLibreMap.OnCameraMoveListener {
+public class FriendSymbol implements MapLibreMap.OnCameraMoveListener, FriendMap.Pin {
 
     @NonNull private final MapLibreMap map;
     private final long friendId;

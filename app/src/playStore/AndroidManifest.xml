@@ -3,6 +3,7 @@
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"
         tools:node="remove" />
     <application>
+        <meta-data android:name="com.google.android.geo.API_KEY" android:value="${amidstMapsApiKey}" />
         <!-- The device alarm ("scream") plays a sound; it isn't a location task, so the Play build leaves it out
              rather than declare it as a location foreground service. -->
         <service android:name="xyz.zood.george.service.ScreamerService" tools:node="remove" />
