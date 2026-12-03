@@ -184,8 +184,8 @@
     <string name="share_with_new_friends_on">Share with new friends · On</string>
     <string name="share_with_new_friends_off">Share with new friends · Off</string>
     <string name="share_with_new_friends_explanation">Share when you approve a request or someone uses a one-time link you create while this is on. Change sharing for any friend on their card.</string>
-    <string name="approve_and_share">Approve &amp; share</string>
-    <string name="approve_shares_location">Approve &amp; share connects you and shares your location.</string>
+    <string name="approve_and_share">Accept &amp; share</string>
+    <string name="approve_shares_location">Accept &amp; share connects you and shares your location. Choose Accept only from its menu to connect without sharing yours.</string>
     <string name="invite_choices_sharing_off">A one-time link connects the person who uses it. Without your username, the invite only shares the Amidst download page.</string>
     <string name="invite_choices_sharing_on">The person who uses your one-time link can see your location after connecting. Without your username, the invite only shares the Amidst download page.</string>
     <string name="location_setup">Location setup</string>
@@ -304,7 +304,9 @@
     <string name="no_blocked_users">No blocked users</string>
     <string name="restored_friend_request_needs_share">Location will appear only if this person shares again.</string>
     <string name="no_friend_requests">No pending requests</string>
-    <string name="approve_request">Approve</string>
+    <string name="approve_request">Accept</string>
+    <string name="accept_only">Accept only</string>
+    <string name="more_acceptance_options">More acceptance options</string>
     <string name="deny_request">Deny</string>
     <string name="block_user">Block</string>
     <string name="unblock">Unblock</string>

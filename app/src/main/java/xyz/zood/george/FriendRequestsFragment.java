@@ -142,8 +142,9 @@ public class FriendRequestsFragment extends Fragment {
                 LinearLayout actions = new LinearLayout(requireContext());
                 content.addView(actions, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
                 boolean shareOnApproval = shareBack && !request.requiresFreshOffer;
-                addRequestAction(actions, shareOnApproval ? R.string.approve_and_share : R.string.approve_request,
-                        () -> runAction(() -> FriendRequests.approve(request, shareOnApproval)));
+                if (shareOnApproval) addSplitAcceptance(actions, request);
+                else addRequestAction(actions, R.string.approve_request,
+                        () -> runAction(() -> FriendRequests.approve(request, false)));
                 addRequestAction(actions, R.string.deny_request, () -> confirm(R.string.deny_request, name, () -> FriendRequests.deny(request)));
                 addRequestAction(actions, R.string.block_user, () -> confirm(R.string.block_user, name, () -> FriendRequests.block(request.user)));
             }
@@ -183,6 +184,42 @@ public class FriendRequestsFragment extends Fragment {
                 ? R.color.action_positive : R.color.action_destructive));
         button.setOnClickListener(view -> action.run());
         parent.addView(button, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+    }
+
+    private void addSplitAcceptance(LinearLayout parent, FriendRequests.Request request) {
+        var context = requireContext();
+        var group = new com.google.android.material.button.MaterialButtonToggleGroup(context);
+        parent.addView(group, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 2));
+        var accept = new MaterialButton(context);
+        accept.setText(R.string.approve_and_share);
+        accept.setAllCaps(false);
+        accept.setMinimumHeight(dp(48));
+        accept.setPadding(dp(6), 0, dp(6), 0);
+        accept.setOnClickListener(view -> runAction(() -> FriendRequests.approve(request, true)));
+        group.addView(accept, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+
+        var options = new MaterialButton(context);
+        options.setContentDescription(getString(R.string.more_acceptance_options));
+        options.setIconResource(R.drawable.ic_menu_expand_more);
+        options.setIconGravity(MaterialButton.ICON_GRAVITY_TEXT_START);
+        options.setIconPadding(0);
+        options.setMinimumHeight(dp(48));
+        options.setPadding(0, 0, 0, 0);
+        group.addView(options, new LinearLayout.LayoutParams(dp(48), ViewGroup.LayoutParams.WRAP_CONTENT));
+        options.setOnClickListener(anchor -> {
+            var menu = new androidx.appcompat.widget.PopupMenu(context, anchor);
+            menu.getMenu().add(R.string.accept_only).setOnMenuItemClickListener(item -> {
+                runAction(() -> FriendRequests.approve(request, false));
+                return true;
+            });
+            menu.show();
+        });
+        var fill = android.content.res.ColorStateList.valueOf(context.getColor(R.color.action_positive));
+        int foreground = context.getColor(R.color.action_on_fill);
+        accept.setBackgroundTintList(fill);
+        accept.setTextColor(foreground);
+        options.setBackgroundTintList(fill);
+        options.setIconTint(android.content.res.ColorStateList.valueOf(foreground));
     }
 
     private int dp(int value) {
