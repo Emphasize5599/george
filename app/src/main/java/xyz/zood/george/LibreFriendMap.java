@@ -2,6 +2,7 @@ package xyz.zood.george;
 
 import android.content.Context;
 import android.graphics.Bitmap;
+import android.graphics.PointF;
 import android.location.Location;
 import android.os.Bundle;
 
@@ -78,6 +79,17 @@ final class LibreFriendMap extends MapLibreMapLifecycleObserver implements Frien
         return 512 * view.getResources().getDisplayMetrics().density;
     }
     @Override public CameraPosition getCameraPosition() { return map.getCameraPosition(); }
+    @Override public PointF screenPoint(LatLng coordinate) {
+        return map.getProjection().toScreenLocation(coordinate);
+    }
+    @Override public void moveCameraBy(float dx, float dy) {
+        CameraPosition camera = map.getCameraPosition();
+        var projection = map.getProjection();
+        PointF center = projection.toScreenLocation(camera.target);
+        center.offset(dx, dy);
+        LatLng target = projection.fromScreenLocation(center);
+        moveCamera(new CameraPosition.Builder(camera).target(target).build());
+    }
     @Override public void moveCamera(CameraPosition position) {
         map.moveCamera(CameraUpdateFactory.newCameraPosition(position));
     }

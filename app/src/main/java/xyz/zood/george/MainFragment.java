@@ -95,6 +95,7 @@ public class MainFragment extends Fragment implements FriendMap.Listener, DB.Lis
     private long friendForCameraToTrack = -1;
     private boolean friendFocusQueued;
     private boolean zoomToFriend;
+    private int friendFocusGeneration;
     private FriendshipManager friendshipManager;
     private FriendMap friendMap;
     private InfoPanel infoPanel;
@@ -536,9 +537,12 @@ public class MainFragment extends Fragment implements FriendMap.Listener, DB.Lis
             var pin = friendMap.get(friendForCameraToTrack);
             if (pin == null) return;
             View map = binding.getRoot().findViewById(R.id.map);
-            int top = Math.max(map.getTop(), binding.banners.getBottom());
-            int bottom = Math.max(top, Math.min(map.getBottom(), binding.infoPanel.getTop()));
-            double lift = Math.max(0, (map.getTop() + map.getBottom() - top - bottom) / 2.0);
+            int generation = ++friendFocusGeneration;
+            long friendId = friendForCameraToTrack;
+            int cardTop = binding.infoPanel.getTop();
+            float x = map.getWidth() / 2f;
+            float y = Math.max(0, Math.min(map.getHeight(), cardTop - map.getTop())) / 2f;
+            double lift = map.getHeight() / 2.0 - y;
             CameraPosition current = friendMap.getCameraPosition();
             double targetZoom = zoom ? Math.max(current.zoom, Constants.DEFAULT_ZOOM_LEVEL) : current.zoom;
             LatLng target = friendMap.targetAboveCard(pin.getLatLng(), targetZoom, lift);
@@ -547,8 +551,19 @@ public class MainFragment extends Fragment implements FriendMap.Listener, DB.Lis
                     * Math.cos(Math.toRadians(target.getLatitude())) / worldPixels;
             if (Math.abs(targetZoom - current.zoom) < .01 && current.target != null
                     && current.target.distanceTo(target) < toleranceMeters
-                    && Math.abs(current.tilt) < .01 && Math.abs(current.bearing) < .01) return;
-            friendMap.animateCamera(new CameraPosition.Builder().target(target).zoom(targetZoom).bearing(0).tilt(0).build());
+                    && Math.abs(current.tilt) < .01 && Math.abs(current.bearing) < .01) {
+                friendMap.alignPin(pin.getLatLng(), x, y);
+                return;
+            }
+            var position = new CameraPosition.Builder().target(target).zoom(targetZoom).bearing(0).tilt(0).build();
+            friendMap.animateCamera(position, () -> {
+                if (binding == null || !mapReady() || generation != friendFocusGeneration
+                        || friendForCameraToTrack != friendId || binding.infoPanel.getTop() != cardTop) return;
+                var settled = friendMap.getCameraPosition();
+                if (Math.abs(settled.zoom - targetZoom) > .01 || settled.target == null
+                        || settled.target.distanceTo(target) >= toleranceMeters) return;
+                friendMap.alignPin(pin.getLatLng(), x, y);
+            });
         });
         binding.getRoot().invalidate();
     }

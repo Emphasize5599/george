@@ -50,6 +50,24 @@
             android:gravity="center"
             android:orientation="vertical">
             <NumberPicker
+                android:id="@+id/share_duration_days"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:contentDescription="@string/share_duration_days"
+                android:descendantFocusability="blocksDescendants" />
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/share_duration_days" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:orientation="vertical">
+            <NumberPicker
                 android:id="@+id/share_duration_hours"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"

@@ -357,6 +357,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginHorizontal="16dp"
+                android:layout_marginTop="8dp"
                 android:text="@string/temporary_share_title"
                 android:textAllCaps="false"
                 android:textColor="@color/action_on_fill"
@@ -376,7 +377,6 @@
                 style="@style/Widget.MaterialComponents.Button"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
                 android:minWidth="64dp"
                 android:contentDescription="@string/refresh_location"
                 android:enabled="true"
@@ -387,7 +387,8 @@
                 app:iconPadding="0dp"
                 app:layout_constraintStart_toStartOf="parent"
                 android:layout_marginStart="16dp"
-                app:layout_constraintTop_toBottomOf="@id/temporary_share_button" />
+                app:layout_constraintTop_toBottomOf="@id/temporary_share_button"
+                app:layout_goneMarginTop="4dp" />
 
 
             <TextView

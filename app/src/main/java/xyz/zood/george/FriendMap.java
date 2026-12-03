@@ -2,6 +2,7 @@ package xyz.zood.george;
 
 import android.content.Context;
 import android.graphics.Bitmap;
+import android.graphics.PointF;
 import android.location.Location;
 import android.os.Bundle;
 
@@ -57,6 +58,16 @@ interface FriendMap extends DefaultLifecycleObserver {
         double targetLatitude = Math.toDegrees(Math.atan(Math.sinh(mercator)));
         return new LatLng(targetLatitude, pin.getLongitude());
     }
+    PointF screenPoint(LatLng coordinate);
+    void moveCameraBy(float dx, float dy);
+
+    default void alignPin(LatLng pin, float x, float y) {
+        PointF current = screenPoint(pin);
+        float dx = current.x - x;
+        float dy = current.y - y;
+        if (Math.hypot(dx, dy) > 2) moveCameraBy(dx, dy);
+    }
+
     void moveCamera(CameraPosition position);
     void animateCamera(CameraPosition position, Runnable finished);
 

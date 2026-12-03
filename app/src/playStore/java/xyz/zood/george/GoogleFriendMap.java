@@ -2,6 +2,7 @@ package xyz.zood.george;
 
 import android.content.Context;
 import android.graphics.Bitmap;
+import android.graphics.PointF;
 import android.location.Location;
 import android.os.Bundle;
 import android.view.ViewGroup;
@@ -123,6 +124,13 @@ final class GoogleFriendMap implements FriendMap {
                 (float) Math.max(0, camera.bearing));
     }
 
+    @Override public PointF screenPoint(LatLng coordinate) {
+        var point = map.getProjection().toScreenLocation(coordinates(coordinate.getLatitude(), coordinate.getLongitude()));
+        return new PointF(point.x, point.y);
+    }
+    @Override public void moveCameraBy(float dx, float dy) {
+        map.moveCamera(CameraUpdateFactory.scrollBy(dx, dy));
+    }
     @Override public void moveCamera(CameraPosition position) {
         map.moveCamera(CameraUpdateFactory.newCameraPosition(googleCamera(position)));
     }

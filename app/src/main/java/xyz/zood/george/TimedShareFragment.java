@@ -73,16 +73,26 @@ public class TimedShareFragment extends Fragment {
         var modes = (com.google.android.material.button.MaterialButtonToggleGroup) editor.findViewById(R.id.share_time_modes);
         var endButton = (com.google.android.material.button.MaterialButton) editor.findViewById(R.id.share_picked_end);
         View duration = editor.findViewById(R.id.share_duration_inputs);
+        var days = (android.widget.NumberPicker) editor.findViewById(R.id.share_duration_days);
         var hours = (android.widget.NumberPicker) editor.findViewById(R.id.share_duration_hours);
         var minutes = (android.widget.NumberPicker) editor.findViewById(R.id.share_duration_minutes);
         long[] selectedEnd = {initialEnd};
-        long start = startsAt == null ? System.currentTimeMillis() : startsAt;
-        int total = (int) Math.max(startsAt == null ? 1 : 0, (initialEnd - start + 59_999L) / 60_000L);
-        hours.setMaxValue(Math.max(168, total / 60));
+        hours.setMaxValue(23);
         minutes.setMaxValue(59);
+        days.setWrapSelectorWheel(false);
         hours.setWrapSelectorWheel(false);
-        hours.setValue(total / 60);
-        minutes.setValue(total % 60);
+        Runnable syncDuration = () -> {
+            long baseline = startsAt == null ? System.currentTimeMillis() : startsAt;
+            int total = (int) Math.max(startsAt == null ? 1 : 0,
+                    (selectedEnd[0] - baseline + 59_999L) / 60_000L);
+            days.setMaxValue(Math.max(30, total / 1440));
+            days.setValue(total / 1440);
+            hours.setValue((total / 60) % 24);
+            minutes.setValue(total % 60);
+        };
+        java.util.function.LongSupplier durationMillis =
+                () -> (days.getValue() * 1440L + hours.getValue() * 60L + minutes.getValue()) * 60_000L;
+        syncDuration.run();
         Runnable labelEnd = () -> endButton.setText(DisplayDate.format(context, selectedEnd[0]));
         labelEnd.run();
         endButton.setOnClickListener(view -> pickEndTime(context, selectedEnd[0], startsAt, end -> {
@@ -99,13 +109,9 @@ public class TimedShareFragment extends Fragment {
             endButton.setVisibility(byDuration ? View.GONE : View.VISIBLE);
             long baseline = startsAt == null ? System.currentTimeMillis() : startsAt;
             if (byDuration) {
-                int remaining = (int) Math.max(startsAt == null ? 1 : 0,
-                        (selectedEnd[0] - baseline + 59_999L) / 60_000L);
-                hours.setMaxValue(Math.max(168, remaining / 60));
-                hours.setValue(remaining / 60);
-                minutes.setValue(remaining % 60);
+                syncDuration.run();
             } else {
-                selectedEnd[0] = baseline + (hours.getValue() * 60L + minutes.getValue()) * 60_000L;
+                selectedEnd[0] = baseline + durationMillis.getAsLong();
                 labelEnd.run();
             }
         });
@@ -123,7 +129,7 @@ public class TimedShareFragment extends Fragment {
         save.setOnClickListener(view -> {
             boolean byDuration = modes.getCheckedButtonId() == R.id.share_mode_duration;
             long now = System.currentTimeMillis();
-            long selectedDuration = byDuration ? (hours.getValue() * 60L + minutes.getValue()) * 60_000L : 0;
+            long selectedDuration = byDuration ? durationMillis.getAsLong() : 0;
             long end = byDuration ? (startsAt == null ? now : startsAt) + selectedDuration : selectedEnd[0];
             if (startsAt == null ? end <= now : end < startsAt) {
                 Toast.makeText(context, startsAt == null ? R.string.share_end_must_be_future

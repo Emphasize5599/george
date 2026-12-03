@@ -386,6 +386,7 @@
     <string name="share_time_save">Save</string>
     <string name="share_end_time">End time</string>
     <string name="share_duration">Duration</string>
+    <string name="share_duration_days">Days</string>
     <string name="share_duration_hours">Hours</string>
     <string name="share_duration_minutes">Minutes</string>
     <string name="temporary_share_title">Share temporarily</string>
@@ -395,6 +396,7 @@
     <string name="temporary_share_choose">Choose</string>
     <string name="temporary_share_intro">Share live location with %1$s.</string>
     <string name="temporary_share_duration_value">%1$d hr %2$d min</string>
+    <string name="temporary_share_duration_with_days">%1$d d %2$d hr %3$d min</string>
     <string name="temporary_share_start">Start temporary share</string>
     <string name="temporary_share_end">End temporary share</string>
     <string name="temporary_share_hide_last">Hide last location</string>

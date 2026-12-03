@@ -155,7 +155,9 @@ public final class TemporaryShareDialog {
 
     private static String formatDuration(Context context, long duration) {
         int minutes = (int) (duration / DateUtils.MINUTE_IN_MILLIS);
-        return context.getString(R.string.temporary_share_duration_value, minutes / 60, minutes % 60);
+        int days = minutes / 1440;
+        return days == 0 ? context.getString(R.string.temporary_share_duration_value, minutes / 60, minutes % 60)
+                : context.getString(R.string.temporary_share_duration_with_days, days, (minutes / 60) % 24, minutes % 60);
     }
 
     interface ShareAction { void run(long end, long retention); }
