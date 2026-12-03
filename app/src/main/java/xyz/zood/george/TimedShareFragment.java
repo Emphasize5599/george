@@ -55,14 +55,14 @@ public class TimedShareFragment extends Fragment {
         Long remaining = viewModel.getTimedShareTimeRemaining().getValue();
         if (remaining == null || remaining <= 0) return;
 
-        showTimeEditor(requireContext(), System.currentTimeMillis() + remaining, end -> {
+        showTimeEditor(requireContext(), System.currentTimeMillis() + remaining, false, (end, selectedDuration) -> {
             TimedShareService service = TimedShareService.get();
             long duration = end - System.currentTimeMillis();
             if (service != null && duration > 0) service.updateDuration(duration);
         });
     }
 
-    static void showTimeEditor(Context context, long initialEnd, java.util.function.LongConsumer onSave) {
+    static void showTimeEditor(Context context, long initialEnd, boolean startsInDurationMode, ShareTimeAction onSave) {
         var editor = LayoutInflater.from(context).inflate(R.layout.dialog_share_time, null);
         var modes = (com.google.android.material.button.MaterialButtonToggleGroup) editor.findViewById(R.id.share_time_modes);
         var endButton = (com.google.android.material.button.MaterialButton) editor.findViewById(R.id.share_picked_end);
@@ -83,7 +83,6 @@ public class TimedShareFragment extends Fragment {
             selectedEnd[0] = end;
             labelEnd.run();
         }));
-        modes.check(R.id.share_mode_end);
         modes.addOnButtonCheckedListener((group, id, checked) -> {
             if (!checked) return;
             boolean byDuration = id == R.id.share_mode_duration;
@@ -91,6 +90,7 @@ public class TimedShareFragment extends Fragment {
             endButton.setVisibility(byDuration ? View.GONE : View.VISIBLE);
         });
 
+        modes.check(startsInDurationMode ? R.id.share_mode_duration : R.id.share_mode_end);
         var dialog = new com.google.android.material.dialog.MaterialAlertDialogBuilder(context)
                 .setTitle(R.string.edit_share_end_time)
                 .setView(editor)
@@ -104,15 +104,18 @@ public class TimedShareFragment extends Fragment {
         save.setOnClickListener(view -> {
             boolean byDuration = modes.getCheckedButtonId() == R.id.share_mode_duration;
             long now = System.currentTimeMillis();
-            long end = byDuration ? now + (hours.getValue() * 60L + minutes.getValue()) * 60_000L : selectedEnd[0];
+            long selectedDuration = byDuration ? (hours.getValue() * 60L + minutes.getValue()) * 60_000L : 0;
+            long end = byDuration ? now + selectedDuration : selectedEnd[0];
             if (end <= now) {
                 Toast.makeText(context, R.string.share_end_must_be_future, Toast.LENGTH_SHORT).show();
                 return;
             }
-            onSave.accept(end);
+            onSave.save(end, selectedDuration);
             dialog.dismiss();
         });
     }
+
+    interface ShareTimeAction { void save(long end, long duration); }
 
     static void pickEndTime(Context context, long currentEnd, java.util.function.LongConsumer onSelected) {
         Calendar end = Calendar.getInstance();

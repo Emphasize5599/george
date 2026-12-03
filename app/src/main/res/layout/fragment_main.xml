@@ -325,6 +325,49 @@
                 </androidx.constraintlayout.widget.ConstraintLayout>
             </LinearLayout>
 
+            <TextView
+                android:id="@+id/incoming_temporary_status"
+                style="@style/Zood.Caption"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="16dp"
+                android:layout_marginTop="6dp"
+                android:visibility="gone"
+                android:textColor="@color/text_secondary"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toBottomOf="@id/status_row" />
+
+            <TextView
+                android:id="@+id/outgoing_temporary_status"
+                style="@style/Zood.Caption"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="16dp"
+                android:layout_marginTop="6dp"
+                android:visibility="gone"
+                android:textColor="@color/text_secondary"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toBottomOf="@id/incoming_temporary_status" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/temporary_share_button"
+                style="@style/Widget.MaterialComponents.Button"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="16dp"
+                android:text="@string/temporary_share_title"
+                android:textAllCaps="false"
+                android:visibility="gone"
+                app:icon="@drawable/ic_temporary_share"
+                app:iconGravity="textStart"
+                app:layout_constrainedWidth="true"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintHorizontal_bias="1"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toBottomOf="@id/outgoing_temporary_status" />
+
             <!-- Icon-only Refresh; the status row above already says what's happening. -->
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/refresh_button"
@@ -342,26 +385,12 @@
                 app:iconPadding="0dp"
                 app:layout_constraintStart_toStartOf="parent"
                 android:layout_marginStart="16dp"
-                app:layout_constraintTop_toBottomOf="@id/status_row" />
+                app:layout_constraintTop_toBottomOf="@id/temporary_share_button" />
 
-
-            <ImageButton
-                android:id="@+id/temporary_share_button"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:padding="12dp"
-                android:contentDescription="@string/temporary_share_title"
-                android:src="@drawable/ic_temporary_share"
-                android:tint="@color/zood_blue"
-                android:visibility="gone"
-                app:layout_constraintEnd_toStartOf="@id/share_switch_label"
-                app:layout_constraintTop_toTopOf="@id/share_switch"
-                app:layout_constraintBottom_toBottomOf="@id/share_switch" />
 
             <TextView
                 android:id="@+id/share_switch_label"
-                android:text="@string/sharing"
+                android:text="@string/share_my_location"
                 style="@style/Zood.Body2"
                 app:layout_constraintEnd_toStartOf="@id/share_switch"
                 app:layout_constraintTop_toTopOf="@id/share_switch"

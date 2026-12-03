@@ -394,7 +394,15 @@
     <string name="temporary_share_retention_end">Last location visible until</string>
     <string name="temporary_share_choose">Choose date and time</string>
     <string name="temporary_share_intro">Share live location with %1$s.</string>
-    <string name="temporary_share_start">Start sharing</string>
+    <string name="temporary_share_duration_value">%1$d hr %2$d min</string>
+    <string name="temporary_share_start">Start temporary share</string>
+    <string name="temporary_share_end">End temporary share</string>
+    <string name="temporary_share_hide_last">Hide last location</string>
+    <string name="temporary_share_yours">Your location</string>
+    <string name="temporary_share_theirs">Their location</string>
+    <string name="temporary_share_live_until">Sharing temporarily until %1$s</string>
+    <string name="temporary_share_last_until">Last location visible until %1$s</string>
+    <string name="temporary_share_retention_estimated">Last location visible until (estimated)</string>
     <string name="temporary_share_failed">Couldn’t start sharing. Check location access and your connection.</string>
     <string name="temporary_share_retention_invalid">Choose a time at or after live updates end.</string>
     <string name="sharing_temporary_recipient">%1$s · Temporary share</string>

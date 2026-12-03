@@ -222,6 +222,7 @@ final class FriendsBarAdapter extends RecyclerView.Adapter<RecyclerView.ViewHold
     }
 
     static void bindAvatar(AvatarView avatar, FriendRecord friend, int sizeRes) {
+        avatar.setFriendSharingStatus(friend);
         avatar.setStatusBadges(false, false);
         avatar.setUsername(Nicknames.avatarName(friend.user));
         Object request = new Object();

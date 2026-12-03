@@ -88,7 +88,7 @@ public class LayoutTourActivity extends AppCompatActivity {
         host.setBackgroundColor(getColor(R.color.background));
         setContentView(host);
         if (scene != null && scene.startsWith("share-editor")) {
-            host.post(() -> TimedShareFragment.showTimeEditor(this, System.currentTimeMillis() + 1_200_000L, ignored -> {}));
+            host.post(() -> TimedShareFragment.showTimeEditor(this, System.currentTimeMillis() + 1_200_000L, false, (end, duration) -> {}));
             return;
         }
         if (scene != null && scene.startsWith("temporary-share")) {

@@ -48,6 +48,7 @@ public final class TemporaryFriendShares {
             this.fix = fix;
         }
 
+        public boolean hasLocation() { return fix != null; }
         public boolean visible(long now) { return !stopped && now < visibleUntil; }
         public boolean live(long now) { return visible(now) && now < end; }
     }
@@ -121,11 +122,20 @@ public final class TemporaryFriendShares {
         return true;
     }
 
-    public static synchronized void stop(FriendRecord friend) {
+    public static synchronized void stop(FriendRecord friend, Share expected, boolean endingLiveShare) {
         SharedPreferences storage = storage();
         Share share = get(friend, true);
-        if (storage == null || share == null) return;
+        long now = System.currentTimeMillis();
+        if (storage == null || share == null || !share.visible(now)
+                || !Arrays.equals(share.box, expected.box) || share.live(now) != endingLiveShare) return;
         save(storage, friend, true, new Share(share.box, share.start, share.end, share.visibleUntil, true, null));
+        retryStop(friend);
+    }
+
+    private static synchronized void retryStop(FriendRecord friend) {
+        SharedPreferences storage = storage();
+        Share share = get(friend, true);
+        if (storage == null || share == null || !share.stopped) return;
         var prefs = Prefs.get(App.getApp());
         var keys = prefs.getKeyPair();
         String token = prefs.getAccessToken();
@@ -202,7 +212,7 @@ public final class TemporaryFriendShares {
             fetch(friend, incoming);
         }
         Share outgoing = get(friend, true);
-        if (outgoing != null && outgoing.stopped) stop(friend);
+        if (outgoing != null && outgoing.stopped) retryStop(friend);
     }
 
     private static synchronized void clearExpiredFix(FriendRecord friend, Share expired) {

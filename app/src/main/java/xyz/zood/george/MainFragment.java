@@ -314,6 +314,7 @@ public class MainFragment extends Fragment implements FriendMap.Listener, DB.Lis
     private void refreshTemporaryShares(boolean periodic) {
         if (!observingTemporaryShares || binding == null) return;
         long now = System.currentTimeMillis();
+        infoPanel.updateTemporarySharing();
         boolean sync = periodic && now >= nextTemporarySync;
         if (sync) {
             nextTemporarySync = now + 15_000L;

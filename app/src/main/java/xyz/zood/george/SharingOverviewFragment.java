@@ -82,7 +82,7 @@ public class SharingOverviewFragment extends Fragment {
         list.setOnItemClickListener((parent, view, position, id) -> {
             if (position < friends.size()) stopFriend(friends.get(position));
             else if (position < friends.size() + temporary.size()) {
-                TemporaryShareDialog.show(context, temporary.get(position - friends.size()), this::refresh);
+                TemporaryShareDialog.manage(context, temporary.get(position - friends.size()), this::refresh);
             } else if (hasLink) {
                 confirm(getString(R.string.confirm_stop_timed_sharing), () -> {
                     context.stopService(new Intent(context, TimedShareService.class));

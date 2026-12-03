@@ -19,6 +19,8 @@ import com.squareup.picasso.Target;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.UiThread;
+import io.pijun.george.database.FriendRecord;
+import xyz.zood.george.TemporaryFriendShares;
 
 public class AvatarView extends View implements Target {
 
@@ -28,6 +30,8 @@ public class AvatarView extends View implements Target {
     private final RectF batteryOutline = new RectF();
     private boolean locationDisabled;
     private boolean lowBattery;
+    @Nullable private FriendRecord friendSharingStatus;
+    private final Runnable sharingChanged = this::updateFriendSharingStatus;
 
     public AvatarView(Context context) {
         super(context);
@@ -55,6 +59,41 @@ public class AvatarView extends View implements Target {
         setClipToOutline(true);
 
         renderer = new AvatarRenderer(getContext(), isInEditMode());
+    }
+
+    /** Used by the friend bar and its folders. Avatars elsewhere keep their normal opacity. */
+    public void setFriendSharingStatus(@NonNull FriendRecord friend) {
+        friendSharingStatus = friend;
+        updateFriendSharingStatus();
+    }
+
+    @Override
+    protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        if (friendSharingStatus != null) updateFriendSharingStatus();
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        TemporaryFriendShares.removeListener(sharingChanged);
+        removeCallbacks(sharingChanged);
+        super.onDetachedFromWindow();
+    }
+
+    private void updateFriendSharingStatus() {
+        TemporaryFriendShares.removeListener(sharingChanged);
+        removeCallbacks(sharingChanged);
+        FriendRecord friend = friendSharingStatus;
+        if (friend == null || friend.receivingBoxId != null) {
+            setAlpha(1f);
+            return;
+        }
+        if (isAttachedToWindow()) TemporaryFriendShares.addListener(sharingChanged);
+        var share = TemporaryFriendShares.get(friend, false);
+        long now = System.currentTimeMillis();
+        boolean live = share != null && share.live(now);
+        setAlpha(live ? 1f : .5f);
+        if (live && isAttachedToWindow()) postDelayed(sharingChanged, share.end - now);
     }
 
     @Override

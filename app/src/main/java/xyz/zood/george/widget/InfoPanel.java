@@ -114,7 +114,10 @@ public class InfoPanel {
     @NonNull private final ProgressBar refreshProgressBar;
     @NonNull private final SwitchCompat shareSwitch;
     @NonNull private final TextView shareSwitchLabel;
-    @NonNull private final View temporaryShareButton;
+    @NonNull private final com.google.android.material.button.MaterialButton temporaryShareButton;
+    @NonNull private final TextView incomingTemporaryStatus;
+    @NonNull private final TextView outgoingTemporaryStatus;
+    private boolean incomingTemporaryLive;
     @NonNull private final TextView username;
     @NonNull private final io.pijun.george.view.AvatarView friendAvatar;
     // Family Locator: one status line under the address ("Requesting…", "Updated 5 min. ago",
@@ -245,11 +248,13 @@ public class InfoPanel {
             throw new IllegalArgumentException("'share_switch_label is missing");
         }
 
+        incomingTemporaryStatus = root.findViewById(R.id.incoming_temporary_status);
+        outgoingTemporaryStatus = root.findViewById(R.id.outgoing_temporary_status);
         temporaryShareButton = root.findViewById(R.id.temporary_share_button);
         temporaryShareButton.setOnClickListener(view -> {
             FriendRecord friend = currFriend;
             if (friend != null) xyz.zood.george.TemporaryShareDialog.show(context, friend,
-                    () -> { if (currFriend == friend) applySharingState(friend); });
+                    this::updateTemporarySharing);
         });
 
         platformIcon = root.findViewById(R.id.friend_platform);
@@ -718,7 +723,7 @@ public class InfoPanel {
         // If they're not sharing with us
         if (friend.receivingBoxId == null && loc == null) {
             // show the empty state and get out of here
-            setAddressMessage(R.string.not_sharing_with_you);
+            setAddressMessage(incomingTemporaryLive ? R.string.waiting_for_location_ellipsis : R.string.not_sharing_with_you);
             refreshProgressBar.setVisibility(View.INVISIBLE);
             setRefreshShown(View.INVISIBLE);
             dismissRefreshHelp();
@@ -880,20 +885,64 @@ public class InfoPanel {
     @UiThread
     private void applySharingState(@NonNull FriendRecord friend) {
         shareSwitch.setOnCheckedChangeListener(null);
-        if (friend.sendingBoxId != null) {
-            shareSwitch.setChecked(true);
-            shareSwitchLabel.setText(R.string.sharing);
-        } else {
-            shareSwitch.setChecked(false);
-            shareSwitchLabel.setText(R.string.not_sharing);
-        }
-        var share = xyz.zood.george.TemporaryFriendShares.get(friend, true);
-        boolean temporary = share != null && share.visible(System.currentTimeMillis());
-        shareSwitch.setEnabled(!temporary);
-        temporaryShareButton.setVisibility(friend.sendingBoxId == null ? View.VISIBLE : View.GONE);
-        temporaryShareButton.setContentDescription(context.getString(temporary
-                ? R.string.temporary_share_manage : R.string.temporary_share_title));
+        shareSwitch.setChecked(friend.sendingBoxId != null);
         shareSwitch.setOnCheckedChangeListener(shareCheckedChangeListener);
+        updateTemporarySharing();
+    }
+
+    @UiThread
+    public void updateTemporarySharing() {
+        FriendRecord friend = currFriend;
+        if (friend == null) return;
+        long now = System.currentTimeMillis();
+        var incoming = xyz.zood.george.TemporaryFriendShares.get(friend, false);
+        var outgoing = xyz.zood.george.TemporaryFriendShares.get(friend, true);
+        boolean live = incoming != null && incoming.live(now);
+        if (incomingTemporaryLive != live) {
+            incomingTemporaryLive = live;
+            if (friend.receivingBoxId == null) {
+                if (currLoc == null) {
+                    setAddressMessage(live ? R.string.waiting_for_location_ellipsis : R.string.not_sharing_with_you);
+                }
+                updateStatusRow(now);
+            }
+        }
+        boolean outgoingVisible = outgoing != null && outgoing.visible(now);
+        boolean incomingVisible = incoming != null && incoming.visible(now)
+                && (live || incoming.hasLocation());
+        setTemporaryStatus(incomingTemporaryStatus, incomingVisible ? incoming : null, false, now);
+        setTemporaryStatus(outgoingTemporaryStatus, outgoingVisible ? outgoing : null, true, now);
+        shareSwitch.setEnabled(!outgoingVisible);
+        temporaryShareButton.setVisibility(friend.sendingBoxId == null ? View.VISIBLE : View.GONE);
+        int label = !outgoingVisible ? R.string.temporary_share_title
+                : outgoing.live(now) ? R.string.temporary_share_end : R.string.temporary_share_hide_last;
+        CharSequence title = context.getText(label);
+        if (!android.text.TextUtils.equals(temporaryShareButton.getText(), title)) {
+            temporaryShareButton.setText(title);
+            temporaryShareButton.setBackgroundTintList(ContextCompat.getColorStateList(context,
+                    outgoingVisible ? R.color.action_destructive : R.color.zood_blue));
+        }
+    }
+
+    private void setTemporaryStatus(TextView view, xyz.zood.george.TemporaryFriendShares.Share share,
+                                    boolean outgoing, long now) {
+        if (share == null) {
+            view.setVisibility(View.GONE);
+            return;
+        }
+        int flags = DateUtils.FORMAT_SHOW_DATE | DateUtils.FORMAT_ABBREV_MONTH | DateUtils.FORMAT_SHOW_TIME;
+        StringBuilder text = new StringBuilder(context.getString(outgoing
+                ? R.string.temporary_share_yours : R.string.temporary_share_theirs));
+        if (share.live(now)) {
+            text.append('\n').append(context.getString(R.string.temporary_share_live_until,
+                    DateUtils.formatDateTime(context, share.end, flags)));
+        }
+        if (share.visibleUntil > share.end) {
+            text.append('\n').append(context.getString(R.string.temporary_share_last_until,
+                    DateUtils.formatDateTime(context, share.visibleUntil, flags)));
+        }
+        if (!android.text.TextUtils.equals(view.getText(), text)) view.setText(text);
+        view.setVisibility(View.VISIBLE);
     }
 
     @UiThread
