@@ -40,7 +40,7 @@ import xyz.zood.george.R;
 import xyz.zood.george.databinding.ActivityWelcomeBinding;
 import xyz.zood.george.widget.AuthenticationProgressDialog;
 
-public class WelcomeActivity extends AppCompatActivity implements WelcomeViewHolder.Listener {
+public class WelcomeActivity extends AppCompatActivity implements WelcomeViewHolder.Listener, xyz.zood.george.PermissionSetupDialog.Listener {
 
     public static Intent newIntent(Context ctx) {
         return new Intent(ctx, WelcomeActivity.class);
@@ -89,11 +89,26 @@ public class WelcomeActivity extends AppCompatActivity implements WelcomeViewHol
     }
 
     public void onShowRegistration(View v) {
-        viewHolder.transitionToRegistration();
+        showPermissionsThenContinue(true);
     }
 
     public void onShowSignIn(View v) {
-        viewHolder.transitionToLogin();
+        showPermissionsThenContinue(false);
+    }
+
+    private void showPermissionsThenContinue(boolean registration) {
+        if (getSharedPreferences("permission_setup", MODE_PRIVATE).getBoolean("reviewed", false)) {
+            onPermissionsReviewed(registration);
+        } else if (getSupportFragmentManager().findFragmentByTag("permission-setup") == null) {
+            xyz.zood.george.PermissionSetupDialog.create(registration)
+                    .show(getSupportFragmentManager(), "permission-setup");
+        }
+    }
+
+    @Override public void onPermissionsReviewed(boolean registration) {
+        getSharedPreferences("permission_setup", MODE_PRIVATE).edit().putBoolean("reviewed", true).apply();
+        if (registration) viewHolder.transitionToRegistration();
+        else viewHolder.transitionToLogin();
     }
 
     @UiThread

@@ -398,4 +398,19 @@
     <string name="temporary_share_failed">Couldn’t start sharing. Check location access and your connection.</string>
     <string name="temporary_share_retention_invalid">Choose a time at or after live updates end.</string>
     <string name="sharing_temporary_recipient">%1$s · Temporary share</string>
+    <string name="setup_permissions">Permissions</string>
+    <string name="setup_permissions_intro">Choose what to allow. You can continue with every permission off.</string>
+    <string name="setup_permission_location">Location</string>
+    <string name="setup_permission_location_reason">Show your position and share it with people you choose.</string>
+    <string name="setup_permission_background">Background location</string>
+    <string name="setup_permission_background_reason">Keep sharing updated when Amidst is closed. On newer Android versions, choose Allow all the time in Settings.</string>
+    <string name="setup_permission_location_first">Turn on Location first.</string>
+    <string name="setup_permission_notifications_reason">Get friend requests and other alerts you enable.</string>
+    <string name="setup_permission_contacts">Contacts</string>
+    <string name="setup_permission_contacts_reason">Link a friend’s name and photo from your contacts.</string>
+    <string name="setup_permission_activity">Physical activity</string>
+    <string name="setup_permission_activity_reason">Show whether you’re walking, running, or driving while you share.</string>
+    <string name="permission_notice_options">Options</string>
+    <string name="permission_remind_week">Remind me in a week</string>
+    <string name="permission_dismiss_forever">Don’t remind me again</string>
 </resources>

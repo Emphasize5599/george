@@ -237,6 +237,11 @@ public class SettingsFragment extends Fragment implements SettingsAdapter.Listen
         showSettingsPage(new xyz.zood.george.SharingOverviewFragment());
     }
 
+    @Override
+    public void onDevicePermissions() {
+        xyz.zood.george.PermissionSetupDialog.forSettings().show(getParentFragmentManager(), "permission-setup");
+    }
+
     public void onPrivacyPolicyClicked() {
         String url = "https://github.com/Emphasize5599/family-locator-ios/blob/main/Docs/PRIVACY.md?view=policy";
         Intent i = new Intent(Intent.ACTION_VIEW);

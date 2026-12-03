@@ -63,10 +63,24 @@ public class BackgroundLocationPermissionNotifier implements DefaultLifecycleObs
     }
 
     public void show() {
-        banner.addItem(activity.getString(R.string.background_location_permission_needed), activity.getString(R.string.fix), bannerItemId, new BannerView.ItemClickListener() {
+        if (!xyz.zood.george.PermissionChanges.shouldNotify(activity, "background_location", Permissions.checkBackgroundLocationPermission(activity))) {
+            hide();
+            return;
+        }
+
+        banner.addItem(activity.getString(R.string.background_location_permission_needed), activity.getString(R.string.permission_notice_options), bannerItemId, new BannerView.ItemClickListener() {
             @Override
             public void onBannerItemClick(int id) {
-                onBannerItemClicked();
+                new com.google.android.material.dialog.MaterialAlertDialogBuilder(activity)
+                        .setTitle(R.string.location_permission)
+                        .setItems(new String[]{activity.getString(R.string.fix), activity.getString(R.string.permission_remind_week),
+                                activity.getString(R.string.permission_dismiss_forever)}, (dialog, choice) -> {
+                            if (choice == 0) onBannerItemClicked();
+                            else {
+                                xyz.zood.george.PermissionChanges.dismiss(activity, "background_location", choice == 2);
+                                hide();
+                            }
+                        }).show();
             }
         });
     }

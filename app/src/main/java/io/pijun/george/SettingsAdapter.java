@@ -31,6 +31,7 @@ public class SettingsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
     private static final int NOTIFICATION_DELIVERY = 15;
     private static final int LOW_BATTERY_ALERTS = 16;
     private static final int SHARING_OVERVIEW = 17;
+    private static final int DEVICE_PERMISSIONS = 18;
 
     private final ArrayList<RecyclerViewAdapterItem> adapterItems = new ArrayList<>();
 
@@ -146,6 +147,13 @@ public class SettingsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
                 h.textView.setOnClickListener(view -> listener.onLowBatteryAlerts());
                 break;
             }
+            case DEVICE_PERMISSIONS: {
+                SettingsListItemViewHolder h = (SettingsListItemViewHolder) holder;
+                h.textView.setText(R.string.setup_permissions);
+                h.textView.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_outlined_privacy_tip_24dp, 0, 0, 0);
+                h.textView.setOnClickListener(view -> listener.onDevicePermissions());
+                break;
+            }
             case SHARING_OVERVIEW: {
                 SettingsListItemViewHolder h = (SettingsListItemViewHolder) holder;
                 h.textView.setText(R.string.sharing_overview);
@@ -212,6 +220,7 @@ public class SettingsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
 
     private void rebuildRecycler() {
         adapterItems.add(new RecyclerViewAdapterItem(R.layout.settings_list_item, DEFAULT_SHARING));
+        adapterItems.add(new RecyclerViewAdapterItem(R.layout.settings_list_item, DEVICE_PERMISSIONS));
         adapterItems.add(new RecyclerViewAdapterItem(R.layout.settings_list_item, SHARING_OVERVIEW));
         adapterItems.add(new RecyclerViewAdapterItem(R.layout.settings_list_item, NOTIFICATIONS));
         adapterItems.add(new RecyclerViewAdapterItem(R.layout.settings_list_item, LOW_BATTERY_ALERTS));
@@ -233,6 +242,7 @@ public class SettingsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
         @UiThread void onNotificationDeliveryAction();
         @UiThread void onLowBatteryAlerts();
         @UiThread void onSharingOverview();
+        @UiThread void onDevicePermissions();
         @UiThread void onPrivacyPolicyClicked();
         @UiThread void onThemeAction();
     }

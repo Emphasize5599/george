@@ -76,7 +76,6 @@ import io.pijun.george.database.UserRecord;
 import io.pijun.george.view.AvatarRenderer;
 import xyz.zood.george.databinding.FragmentMainBinding;
 import xyz.zood.george.notifier.BackgroundDataRestrictionNotifier;
-import xyz.zood.george.notifier.BatteryOptimizationNotifier;
 import xyz.zood.george.notifier.BackgroundLocationPermissionNotifier;
 import xyz.zood.george.notifier.ClientNotConnectedNotifier;
 import xyz.zood.george.notifier.ForegroundLocationPermissionNotifier;
@@ -112,10 +111,7 @@ public class MainFragment extends Fragment implements OnMapReadyCallback, DB.Lis
     private ForegroundLocationPermissionNotifier fgLocationPermissionNotifier;
     public ActivityResultLauncher<String[]> fgLocationPermLauncher;
     private ActivityResultLauncher<Void> pickContactLauncher;
-    private ActivityResultLauncher<String> activityPermLauncher;
     private ActivityResultLauncher<String> contactsPermissionLauncher;
-    private ActivityResultLauncher<String> restoreContactsPermissionLauncher;
-    private boolean activityPermissionInFlight;
     // The friend being linked while the system contact picker is open (kept across process death).
     @Nullable private byte[] contactLinkFriendId;
     private LocationManager locationManager;
@@ -188,17 +184,10 @@ public class MainFragment extends Fragment implements OnMapReadyCallback, DB.Lis
                 }
             }
         });
-        activityPermLauncher = registerForActivityResult(new ActivityResultContracts.RequestPermission(),
-                granted -> {
-                    activityPermissionInFlight = false;
-                    restoreLinkedContactPhotos();
-                });
         pickContactLauncher = registerForActivityResult(new ActivityResultContracts.PickContact(), this::onContactPicked);
         // Even without the permission, some providers grant access to the individual selected contact.
         contactsPermissionLauncher = registerForActivityResult(new ActivityResultContracts.RequestPermission(),
                 granted -> launchContactPicker());
-        restoreContactsPermissionLauncher = registerForActivityResult(new ActivityResultContracts.RequestPermission(),
-                granted -> { if (granted) restoreLinkedContactPhotos(); });
 
         viewModel = new ViewModelProvider(requireActivity()).get(MainViewModel.class);
         locationManager = requireContext().getApplicationContext().getSystemService(LocationManager.class);
@@ -286,7 +275,6 @@ public class MainFragment extends Fragment implements OnMapReadyCallback, DB.Lis
 
         getLifecycle().addObserver(new MapLibreMapLifecycleObserver(binding.map));
         getLifecycle().addObserver(new BackgroundDataRestrictionNotifier(requireActivity(), binding.banners));
-        getLifecycle().addObserver(new BatteryOptimizationNotifier(requireActivity(), binding.banners));
         bgLocationPermissionNotifier = new BackgroundLocationPermissionNotifier(requireActivity(), binding.banners);
         getLifecycle().addObserver(bgLocationPermissionNotifier);
         fgLocationPermissionNotifier = new ForegroundLocationPermissionNotifier(requireActivity(), this, binding.banners);
@@ -630,6 +618,7 @@ public class MainFragment extends Fragment implements OnMapReadyCallback, DB.Lis
     private void checkPermissions() {
         Context context = getContext();
         if (context == null) return;
+        PermissionChanges.shouldNotify(context, "foreground_location", Permissions.checkForegroundLocationPermission(context));
         if (Permissions.checkForegroundLocationPermission(context)) {
             foregroundLocationPermissionGranted();
         } else {
@@ -666,58 +655,32 @@ public class MainFragment extends Fragment implements OnMapReadyCallback, DB.Lis
                 Context context = getContext();
                 if (binding == null || context == null) return;
                 boolean canShareInBackground = Permissions.checkBackgroundLocationPermission(context);
+                PermissionChanges.shouldNotify(context, "background_location", canShareInBackground);
                 if (sharing && Permissions.checkForegroundLocationPermission(context) && !canShareInBackground) {
                     bgLocationPermissionNotifier.show();
                 } else {
                     bgLocationPermissionNotifier.hide();
                 }
-                if (!sharing || !canShareInBackground || !askForActivityOnce()) restoreLinkedContactPhotos();
+                restoreLinkedContactPhotos();
             });
         });
-    }
-
-    /**
-     * Once location sharing is fully set up, ask (one time only) for Physical activity, so friends can see
-     * whether you're walking or running. Declining just leaves that out.
-     */
-    @UiThread
-    private boolean askForActivityOnce() {
-        Context ctx = getContext();
-        if (ctx == null || !isResumed() || Permissions.checkActivityRecognitionPermission(ctx)) return false;
-        var prefs = ctx.getSharedPreferences("movement_detector", Context.MODE_PRIVATE);
-        if (prefs.getBoolean("asked_permission", false)) return false;
-        prefs.edit().putBoolean("asked_permission", true).apply();
-        activityPermissionInFlight = true;
-        activityPermLauncher.launch(Manifest.permission.ACTIVITY_RECOGNITION);
-        return true;
     }
 
     private void restoreLinkedContactPhotos() {
         Context context = getContext();
-        if (context == null || binding == null || activityPermissionInFlight
-                || !Permissions.checkForegroundLocationPermission(context)) return;
-        var prefs = context.getSharedPreferences("linked_contacts", Context.MODE_PRIVATE);
-        boolean granted = androidx.core.content.ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CONTACTS)
-                == android.content.pm.PackageManager.PERMISSION_GRANTED;
-        if (!granted && prefs.getBoolean("asked_restore_permission", false)) return;
+        if (context == null || !hasContactsPermission(context)) return;
         byte[] account = Prefs.get(context).getUserId();
         if (account == null) return;
         App.runInBackground(() -> {
-            if (!java.util.Arrays.equals(account, Prefs.get(context).getUserId())) return;
-            var missing = LinkedContacts.missingPhotos();
-            if (missing.isEmpty()) return;
-            if (granted) {
-                LinkedContacts.restorePhotos(account, missing);
-                return;
+            if (java.util.Arrays.equals(account, Prefs.get(context).getUserId())) {
+                LinkedContacts.restorePhotos(account, LinkedContacts.missingPhotos());
             }
-            App.runOnUiThread(() -> {
-                if (binding == null || !isResumed() || activityPermissionInFlight
-                        || prefs.getBoolean("asked_restore_permission", false)
-                        || !java.util.Arrays.equals(account, Prefs.get(context).getUserId())) return;
-                prefs.edit().putBoolean("asked_restore_permission", true).apply();
-                restoreContactsPermissionLauncher.launch(Manifest.permission.READ_CONTACTS);
-            });
         });
+    }
+
+    private boolean hasContactsPermission(Context context) {
+        return androidx.core.content.ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CONTACTS)
+                == android.content.pm.PackageManager.PERMISSION_GRANTED;
     }
 
     private void verifyLocationServicesEnabled() {
