@@ -927,8 +927,8 @@ public class InfoPanel {
         CharSequence title = context.getText(label);
         if (!android.text.TextUtils.equals(temporaryShareButton.getText(), title)) {
             temporaryShareButton.setText(title);
-            temporaryShareButton.setBackgroundTintList(ContextCompat.getColorStateList(context,
-                    outgoingVisible ? R.color.action_destructive : R.color.action_blue));
+            xyz.zood.george.Buttons.filled(temporaryShareButton,
+                    outgoingVisible ? R.color.action_destructive : R.color.action_blue);
         }
     }
 

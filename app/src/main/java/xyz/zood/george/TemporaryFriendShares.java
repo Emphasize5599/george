@@ -158,9 +158,16 @@ public final class TemporaryFriendShares {
         if (message.type == CommType.TemporarySharingStop) {
             if (previous != null && message.time == previous.start && !Arrays.equals(previous.box, message.dropBox)) return;
             save(storage, friend, false, new Share(message.dropBox, message.time, message.time, message.time, true, null));
+            if (previous != null && !previous.stopped && previous.end > now) {
+                FriendNotifications.temporaryShareStopped(App.getApp(), friend.user.userId, Nicknames.displayName(friend.user));
+            }
         } else if (message.temporaryVisibleUntil > now && (previous == null || message.time > previous.start)) {
             Share share = new Share(message.dropBox, message.time, message.temporaryEndsAt, message.temporaryVisibleUntil, false, null);
             save(storage, friend, false, share);
+            if (message.temporaryEndsAt > now) {
+                FriendNotifications.temporaryShareStarted(App.getApp(), friend.user.userId,
+                        Nicknames.displayName(friend.user), message.temporaryEndsAt);
+            }
             App.runInBackground(() -> fetch(friend, share));
         }
     }

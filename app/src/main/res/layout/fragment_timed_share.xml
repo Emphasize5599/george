@@ -71,7 +71,7 @@
         <!-- − and + have their icons centred and the same 8dp gap to the ring, so they sit symmetrically at any ring size. -->
         <com.google.android.material.button.MaterialButton
             android:id="@+id/subtract_time"
-            style="@style/Widget.MaterialComponents.Button.TextButton.Icon"
+            style="@style/Zood.Button.Text.Icon"
             app:icon="@drawable/ic_remove_circle_outline"
             app:iconTint="@color/timed_share_button"
             app:layout_constraintTop_toTopOf="@id/map_texture"
@@ -89,7 +89,7 @@
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/add_time"
-            style="@style/Widget.MaterialComponents.Button.TextButton.Icon"
+            style="@style/Zood.Button.Text.Icon"
             app:icon="@drawable/ic_add_circle_outline"
             app:iconTint="@color/timed_share_button"
             app:layout_constraintTop_toTopOf="@id/map_texture"
@@ -144,10 +144,8 @@
         <com.google.android.material.button.MaterialButton
             android:id="@+id/copy_link"
             android:text="@string/copy_link"
-            style="@style/Widget.MaterialComponents.Button.TextButton.Icon"
+            style="@style/Zood.Button.Text.Icon"
             app:icon="@drawable/ic_content_copy_black_24px"
-            android:textColor="@color/text_button_text_and_icon"
-            app:iconTint="@color/text_button_text_and_icon"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@id/timed_share_subtitle"
             app:layout_constraintBottom_toBottomOf="parent"
@@ -160,10 +158,8 @@
         <com.google.android.material.button.MaterialButton
             android:id="@+id/share_link"
             android:text="@string/share_link"
-            style="@style/Widget.MaterialComponents.Button.TextButton.Icon"
+            style="@style/Zood.Button.Text.Icon"
             app:icon="@drawable/ic_share_24dp"
-            android:textColor="@color/text_button_text_and_icon"
-            app:iconTint="@color/text_button_text_and_icon"
             app:layout_constraintStart_toEndOf="@id/copy_link"
             app:layout_constraintTop_toBottomOf="@id/timed_share_subtitle"
             android:layout_marginStart="8dp"
@@ -175,7 +171,7 @@
         <com.google.android.material.button.MaterialButton
             android:id="@+id/close"
             android:text="@string/close"
-            style="@style/Widget.MaterialComponents.Button"
+            style="@style/Zood.Button.Filled"
             app:layout_constraintTop_toTopOf="@id/copy_link"
             app:layout_constraintBottom_toBottomOf="@id/copy_link"
             app:layout_constraintEnd_toEndOf="parent"

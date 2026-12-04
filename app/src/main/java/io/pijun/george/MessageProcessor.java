@@ -348,7 +348,7 @@ public class MessageProcessor {
                 FriendDevices.recordLocationStatus(App.getApp(), user.userId, comm.locationEnabled);
             }
             UpdateStatusTracker.onLocationReceived(fr.id, comm.time, previous == null ? null : previous.time);
-            xyz.zood.george.LowBatteryAlerts.onNewFix(App.getApp(), previous, db.getFriendLocation(fr.id));
+            xyz.zood.george.LowBatteryAlerts.onNewFix(App.getApp(), fr.user, previous, db.getFriendLocation(fr.id));
         } catch (DB.DBException ex) {
             L.w("handleLocationInfo", ex);
             return Result.ErrorDatabaseException;

@@ -27,10 +27,9 @@
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/back"
-            style="@style/Widget.MaterialComponents.Button.TextButton"
+            style="@style/Zood.Button.Text"
             app:icon="@drawable/ic_chevron_left_24dp"
             app:iconGravity="textStart"
-            app:iconTint="@color/text_body"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@id/status_bar_placeholder"
             android:layout_marginStart="24dp"
@@ -124,7 +123,7 @@
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/invite_friend"
-            style="@style/Widget.MaterialComponents.Button.TextButton"
+            style="@style/Zood.Button.Text"
             android:text="@string/invite_a_friend"
             android:layout_marginBottom="16dp"
             android:layout_marginTop="16dp"

@@ -78,8 +78,8 @@ public class MainActivity extends xyz.zood.george.RequiredUpdateActivity {
     }
 
     void showRequestsFromNotification() {
-        if (!getIntent().getBooleanExtra(RequestNotifications.OPEN_REQUESTS, false)) return;
-        getIntent().removeExtra(RequestNotifications.OPEN_REQUESTS);
+        if (!getIntent().getBooleanExtra(FriendNotifications.OPEN_REQUESTS, false)) return;
+        getIntent().removeExtra(FriendNotifications.OPEN_REQUESTS);
         getSupportFragmentManager().beginTransaction()
                 .replace(R.id.fragment_host, FriendRequestsFragment.newInstance(false))
                 .addToBackStack(null).commit();

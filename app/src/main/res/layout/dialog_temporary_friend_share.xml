@@ -8,7 +8,7 @@
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/temporary_live_end"
-        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+        style="@style/Zood.Button.Outlined"
         android:layout_width="match_parent" android:layout_height="wrap_content"
         android:text="@string/temporary_share_choose" />
 
@@ -21,7 +21,7 @@
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/temporary_retention_end"
-            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+            style="@style/Zood.Button.Outlined"
             android:layout_width="match_parent" android:layout_height="wrap_content"
             android:text="@string/temporary_share_choose" />
 
@@ -32,15 +32,13 @@
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/temporary_start"
-        style="@style/Widget.MaterialComponents.Button"
+        style="@style/Zood.Button.Filled"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
         android:text="@string/temporary_share_start"
         android:textAllCaps="false"
-        android:textColor="@color/action_on_fill"
         app:icon="@drawable/ic_temporary_share"
         app:iconGravity="textStart"
-        app:iconTint="@color/action_on_fill"
         app:backgroundTint="@color/temporary_share_start_fill" />
 </LinearLayout>

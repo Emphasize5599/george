@@ -22,7 +22,7 @@
     <com.google.android.material.button.MaterialButton
         android:id="@+id/button"
         tools:text="Fix"
-        style="@style/Widget.MaterialComponents.Button.TextButton"
+        style="@style/Zood.Button.Text"
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         android:layout_marginEnd="8dp"

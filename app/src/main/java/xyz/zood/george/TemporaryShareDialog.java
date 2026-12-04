@@ -131,8 +131,7 @@ public final class TemporaryShareDialog {
         var stop = new MaterialButton(context);
         stop.setText(action);
         stop.setAllCaps(false);
-        stop.setTextColor(context.getColor(R.color.action_on_fill));
-        stop.setBackgroundTintList(ColorStateList.valueOf(context.getColor(R.color.action_destructive)));
+        Buttons.filled(stop, R.color.action_destructive);
         container.addView(stop, LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         var dialog = new MaterialAlertDialogBuilder(context)
                 .setTitle(action)

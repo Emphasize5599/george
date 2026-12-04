@@ -34,7 +34,7 @@ import xyz.zood.george.viewmodels.MainViewModel;
  * Debug-only fixture host for a dedicated tour emulator. No keys or access token are created.
  *
  * Scenes (adb shell am start -n <package>/xyz.zood.george.LayoutTourActivity --es scene <name>):
- * settings (default), settings-bottom, permissions, friend, friend-long-name, friend-linked, friend-requesting, friend-unsupported, friend-keyboard, bar, avatar-crop.
+ * settings (default), settings-bottom, permissions, requests, friend, friend-long-name, friend-linked, friend-requesting, friend-unsupported, friend-keyboard, bar, avatar-crop.
  */
 public class LayoutTourActivity extends AppCompatActivity {
 
@@ -106,6 +106,32 @@ public class LayoutTourActivity extends AppCompatActivity {
         }
         if ("avatar-crop".equals(scene)) {
             if (state == null) showAvatarCrop();
+            return;
+        }
+        if ("requests".equals(scene)) {
+            // Two fixture requests for the fixture account only: one sharing its location, one not.
+            if (state == null) {
+                NewFriendSharing.setEnabled(this, true);
+                var requests = new java.util.ArrayList<FriendRequests.Request>();
+                for (int i = 0; i < 2; i++) {
+                    var request = new FriendRequests.Request();
+                    request.user = new io.pijun.george.database.Snapshot.User();
+                    request.user.userId = new byte[16];
+                    java.util.Arrays.fill(request.user.userId, (byte) (70 + i));
+                    request.user.username = i == 0 ? "taylordemo" : "jordandemo";
+                    request.user.publicKey = new byte[32];
+                    request.nickname = i == 0 ? "Taylor" : null;
+                    request.boxId = i == 0 ? null : new byte[16];
+                    requests.add(request);
+                }
+                getSharedPreferences("friend_requests", MODE_PRIVATE).edit()
+                        .putString(io.pijun.george.Hex.toHexString(fixtureAccount),
+                                io.pijun.george.api.OscarClient.sGson.toJson(requests.toArray(new FriendRequests.Request[0])))
+                        .commit();
+                getSupportFragmentManager().beginTransaction()
+                        .replace(R.id.fragment_host, FriendRequestsFragment.newInstance(false))
+                        .commit();
+            }
             return;
         }
         if ("permissions".equals(scene)) {

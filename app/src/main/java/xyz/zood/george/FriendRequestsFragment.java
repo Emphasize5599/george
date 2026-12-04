@@ -28,6 +28,8 @@ import io.pijun.george.database.Snapshot;
 
 public class FriendRequestsFragment extends Fragment {
     private LinearLayout rows;
+    /** The request whose Accept only option is showing, like the chevron on iOS. */
+    private byte[] expandedRequest;
     private final Runnable refresh = this::render;
 
     public static FriendRequestsFragment newInstance(boolean blocked) {
@@ -147,6 +149,19 @@ public class FriendRequestsFragment extends Fragment {
                         () -> runAction(() -> FriendRequests.approve(request, false)));
                 addRequestAction(actions, R.string.deny_request, () -> confirm(R.string.deny_request, name, () -> FriendRequests.deny(request)));
                 addRequestAction(actions, R.string.block_user, () -> confirm(R.string.block_user, name, () -> FriendRequests.block(request.user)));
+                if (shareOnApproval && java.util.Arrays.equals(expandedRequest, request.user.userId)) {
+                    // Same weights as the row above, so Accept only is exactly as wide as Accept & share.
+                    LinearLayout more = new LinearLayout(requireContext());
+                    content.addView(more, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+                    var acceptOnly = new MaterialButton(requireContext());
+                    acceptOnly.setText(R.string.accept_only);
+                    acceptOnly.setAllCaps(false);
+                    acceptOnly.setMinimumHeight(dp(48));
+                    Buttons.filled(acceptOnly, R.color.action_positive);
+                    acceptOnly.setOnClickListener(view -> runAction(() -> FriendRequests.approve(request, false)));
+                    more.addView(acceptOnly, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 2));
+                    more.addView(new android.widget.Space(requireContext()), new LinearLayout.LayoutParams(0, 0, 2));
+                }
             }
             if (requests.isEmpty()) addName(getString(R.string.no_friend_requests));
         }
@@ -169,21 +184,24 @@ public class FriendRequestsFragment extends Fragment {
 
     private void addAction(LinearLayout parent, int label, Runnable action) {
         MaterialButton button = button(label);
-        if (label == R.string.unblock) button.setTextColor(requireContext().getColor(R.color.action_positive));
+        if (label == R.string.unblock) Buttons.text(button, R.color.action_positive);
         button.setOnClickListener(view -> action.run());
         parent.addView(button);
     }
 
     private void addRequestAction(LinearLayout parent, int label, Runnable action) {
-        var button = button(label);
+        // Filled, like the request buttons on iOS: green to accept, red to deny or block.
+        var button = new MaterialButton(requireContext());
+        button.setText(label);
         button.setAllCaps(false);
         button.setMinWidth(0);
         button.setMinimumHeight(dp(48));
-        button.setPadding(0, 0, 0, 0);
-        button.setTextColor(requireContext().getColor((label == R.string.approve_request || label == R.string.approve_and_share)
-                ? R.color.action_positive : R.color.action_destructive));
+        button.setPadding(dp(4), 0, dp(4), 0);
+        Buttons.filled(button, label == R.string.approve_request ? R.color.action_positive : R.color.action_destructive);
         button.setOnClickListener(view -> action.run());
-        parent.addView(button, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        var params = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
+        params.setMarginStart(dp(6));
+        parent.addView(button, params);
     }
 
     private void addSplitAcceptance(LinearLayout parent, FriendRequests.Request request) {
@@ -200,26 +218,20 @@ public class FriendRequestsFragment extends Fragment {
 
         var options = new MaterialButton(context);
         options.setContentDescription(getString(R.string.more_acceptance_options));
-        options.setIconResource(R.drawable.ic_menu_expand_more);
         options.setIconGravity(MaterialButton.ICON_GRAVITY_TEXT_START);
         options.setIconPadding(0);
         options.setMinimumHeight(dp(48));
         options.setPadding(0, 0, 0, 0);
         group.addView(options, new LinearLayout.LayoutParams(dp(48), ViewGroup.LayoutParams.WRAP_CONTENT));
+        boolean expanded = java.util.Arrays.equals(expandedRequest, request.user.userId);
+        options.setIconResource(expanded ? R.drawable.ic_menu_expand_less : R.drawable.ic_menu_expand_more);
+        ViewCompat.setStateDescription(options, getString(expanded ? R.string.expanded : R.string.collapsed));
         options.setOnClickListener(anchor -> {
-            var menu = new androidx.appcompat.widget.PopupMenu(context, anchor);
-            menu.getMenu().add(R.string.accept_only).setOnMenuItemClickListener(item -> {
-                runAction(() -> FriendRequests.approve(request, false));
-                return true;
-            });
-            menu.show();
+            expandedRequest = expanded ? null : request.user.userId;
+            render();
         });
-        var fill = android.content.res.ColorStateList.valueOf(context.getColor(R.color.action_positive));
-        int foreground = context.getColor(R.color.action_on_fill);
-        accept.setBackgroundTintList(fill);
-        accept.setTextColor(foreground);
-        options.setBackgroundTintList(fill);
-        options.setIconTint(android.content.res.ColorStateList.valueOf(foreground));
+        Buttons.filled(accept, R.color.action_positive);
+        Buttons.filled(options, R.color.action_positive);
     }
 
     private int dp(int value) {

@@ -251,7 +251,7 @@ public class AccountFragment extends Fragment implements AvatarManager.Listener 
         MaterialButton logout = new MaterialButton(requireContext(), null, androidx.appcompat.R.attr.borderlessButtonStyle);
         logout.setText(R.string.log_out);
         logout.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
-        logout.setTextColor(com.google.android.material.color.MaterialColors.getColor(logout, androidx.appcompat.R.attr.colorError));
+        Buttons.text(logout, R.color.action_destructive);
         logout.setOnClickListener(view -> {
             new com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
                     .setMessage(R.string.confirm_log_out_msg)
@@ -266,7 +266,7 @@ public class AccountFragment extends Fragment implements AvatarManager.Listener 
         MaterialButton delete = new MaterialButton(requireContext(), null, androidx.appcompat.R.attr.borderlessButtonStyle);
         delete.setText(R.string.delete_account);
         delete.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
-        delete.setTextColor(com.google.android.material.color.MaterialColors.getColor(delete, androidx.appcompat.R.attr.colorError));
+        Buttons.text(delete, R.color.action_destructive);
         delete.setOnClickListener(view -> showDeleteAccount(delete));
         form.addView(delete);
         return scroll;

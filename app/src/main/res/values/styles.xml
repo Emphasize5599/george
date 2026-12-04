@@ -8,6 +8,14 @@
         <item name="colorError">@color/action_destructive</item>
         <item name="colorOnError">@color/action_on_fill</item>
 
+        <!-- Buttons: one fill and one text/icon colour everywhere (see Zood.Button below). -->
+        <item name="materialButtonStyle">@style/Zood.Button.Filled</item>
+        <item name="borderlessButtonStyle">@style/Zood.Button.Text</item>
+        <item name="materialButtonOutlinedStyle">@style/Zood.Button.Outlined</item>
+        <item name="buttonBarPositiveButtonStyle">@style/Zood.Button.Text.Dialog</item>
+        <item name="buttonBarNegativeButtonStyle">@style/Zood.Button.Text.Dialog</item>
+        <item name="buttonBarNeutralButtonStyle">@style/Zood.Button.Text.Dialog</item>
+
 
         <!--Typography-->
         <item name="textAppearanceHeadline4">@style/Zood.Headline4</item>
@@ -23,6 +31,31 @@
     <!-- The light theme uses the Material 3 defaults for its surface colors. The dark theme
      replaces them in values-night/styles.xml. -->
     <style name="AppTheme" parent="Base.AppTheme" />
+
+    <!-- Filled buttons: an action colour fill (blue unless a button sets backgroundTint to another of the four action
+     colours) with text and icon in action_on_fill. Use Buttons.java to recolour one in code. -->
+    <style name="Zood.Button.Filled" parent="Widget.Material3.Button">
+        <item name="backgroundTint">@color/button_fill</item>
+        <item name="android:textColor">@color/button_on_fill</item>
+        <item name="iconTint">@color/button_on_fill</item>
+    </style>
+    <!-- Text and outlined buttons: text and icon always share one colour. -->
+    <style name="Zood.Button.Text" parent="Widget.Material3.Button.TextButton">
+        <item name="android:textColor">@color/text_button_text_and_icon</item>
+        <item name="iconTint">@color/text_button_text_and_icon</item>
+    </style>
+    <style name="Zood.Button.Text.Icon" parent="Widget.Material3.Button.TextButton.Icon">
+        <item name="android:textColor">@color/text_button_text_and_icon</item>
+        <item name="iconTint">@color/text_button_text_and_icon</item>
+    </style>
+    <style name="Zood.Button.Text.Dialog" parent="Widget.Material3.Button.TextButton.Dialog">
+        <item name="android:textColor">@color/text_button_text_and_icon</item>
+        <item name="iconTint">@color/text_button_text_and_icon</item>
+    </style>
+    <style name="Zood.Button.Outlined" parent="Widget.Material3.Button.OutlinedButton">
+        <item name="android:textColor">@color/text_button_text_and_icon</item>
+        <item name="iconTint">@color/text_button_text_and_icon</item>
+    </style>
 
     <!-- android.widget.PopupMenu uses android:colorBackground for its background, which is the
      darkest surface in the dark theme. -->

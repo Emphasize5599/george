@@ -17,15 +17,14 @@
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/permissions_back"
-            style="@style/Widget.MaterialComponents.Button.TextButton"
+            style="@style/Zood.Button.Text"
             android:layout_width="24dp"
             android:layout_height="24dp"
             android:layout_marginStart="24dp"
             android:contentDescription="@string/back"
             app:icon="@drawable/ic_chevron_left_24dp"
             app:iconGravity="textStart"
-            app:iconSize="24dp"
-            app:iconTint="@color/text_body" />
+            app:iconSize="24dp" />
 
         <com.google.android.material.textview.MaterialTextView
             style="@style/Zood.Headline6"

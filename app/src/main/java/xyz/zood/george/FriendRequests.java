@@ -106,8 +106,10 @@ public final class FriendRequests {
         boolean knownFriend = friend != null && (friend.establishedWithoutLocation || friend.receivingBoxId != null
                 || comm.repliesToSharingOffer(friend.sendingBoxId));
         if (!requestOnly && (approved || knownFriend)) {
+            boolean newShare = friend == null || !Arrays.equals(friend.receivingBoxId, comm.dropBox);
             DB.get().sharingGrantedBy(user, comm.dropBox);
             if (approved) Nicknames.recordShared(user.userId, comm.nickname);
+            if (newShare) FriendNotifications.sharingStarted(App.getApp(), user.userId, Nicknames.displayName(user));
             if (removedPending) save(requests);
             BackupDatabaseWorker.scheduleBackup(App.getApp());
             fetchLatestIfSignedIn(user, comm.dropBox);
@@ -123,7 +125,9 @@ public final class FriendRequests {
         request.avatar = validAvatar(comm.avatar) ? comm.avatar : previous == null ? null : previous.avatar;
         requests.add(request);
         save(requests);
-        if (previous == null || previous.approved) RequestNotifications.show(App.getApp());
+        if (previous == null || previous.approved) {
+            FriendNotifications.friendRequest(App.getApp(), user.userId, request.displayName(), request.includesLocation());
+        }
     }
 
     /**
@@ -145,6 +149,7 @@ public final class FriendRequests {
             fetchLatestIfSignedIn(user, comm.dropBox);
         }
         Nicknames.recordShared(user.userId, comm.nickname);
+        if (created) FriendNotifications.inviteAccepted(App.getApp(), user.userId, Nicknames.displayName(user));
         if (validAvatar(comm.avatar) && !AvatarManager.saveAvatar(App.getApp(), user.username, comm.avatar)) {
             L.w("Unable to save the invited profile photo");
         }
@@ -361,7 +366,7 @@ public final class FriendRequests {
         if (!preferences().edit().putString(accountKey(), OscarClient.sGson.toJson(requests)).commit()) {
             throw new IOException("Unable to save friend requests");
         }
-        if (pending().isEmpty()) RequestNotifications.clear(App.getApp());
+        if (pending().isEmpty()) FriendNotifications.clearRequests(App.getApp());
         Nicknames.notifyListeners();
     }
 }
