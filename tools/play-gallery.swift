@@ -401,7 +401,7 @@ let enlargedBar = crop("store-map", x0: 0, y0: 2169, x1: 441, y1: 2337)         
 let folderCard = crop("store-folder", x0: 47, y0: 1762, x1: 479, y1: 2134)          // inside its 1dp outline
 let folderBar = crop("store-folder", x0: 0, y0: 2169, x1: 304, y1: 2337)                 // Family and Jonah
 let friendCard = crop("store-friend", x0: 21, y0: 1657, x1: 1059, y1: 2148)
-let requestCard = crop("store-requests", x0: 42, y0: 387, x1: 1038, y1: 701)
+let requestCard = crop("store-requests", x0: 42, y0: 470, x1: 1038, y1: 788)
 let timedSheet = crop("store-timed", x0: 0, y0: 1337, x1: 1080, y1: 2169)
 
 /// One feature per panel where it fits: Play's 9:16 panel is short, so each panel shows one idea at a size people

@@ -429,4 +429,12 @@
     <string name="update_required_description">Install a compatible version of Amidst to continue.</string>
     <string name="get_update">Get the update</string>
     <string name="check_update_again">Check again</string>
+    <string name="setup_permission_battery">Background activity</string>
+    <string name="setup_permission_battery_reason">Lets Amidst keep sharing and answer live requests while it’s closed. Choose Unrestricted battery use.</string>
+    <string name="settings_permissions_intro">Every permission is optional. Amidst asks the first time you turn one on; after that, changes open Android settings. Notifications never show names or locations.</string>
+    <string name="settings_section_general">General</string>
+    <string name="settings_section_location_sharing">Location Sharing</string>
+    <string name="settings_section_appearance">Appearance</string>
+    <string name="settings_section_friend_bar">Friend Bar</string>
+    <string name="settings_section_privacy_support">Privacy &amp; Support</string>
 </resources>

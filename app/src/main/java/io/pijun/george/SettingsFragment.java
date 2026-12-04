@@ -26,12 +26,8 @@ import xyz.zood.george.FriendshipManager;
 import xyz.zood.george.FriendBarFragment;
 import xyz.zood.george.NoticesFragment;
 import xyz.zood.george.R;
-import xyz.zood.george.NewFriendSharing;
-import xyz.zood.george.InviteModeFragment;
 import xyz.zood.george.ThemeDialog;
 import xyz.zood.george.databinding.FragmentSettingsBinding;
-import xyz.zood.george.service.LiveRequestService;
-import xyz.zood.george.widget.ZoodDialog;
 
 public class SettingsFragment extends Fragment implements SettingsAdapter.Listener, AvatarManager.Listener {
 
@@ -122,47 +118,6 @@ public class SettingsFragment extends Fragment implements SettingsAdapter.Listen
         showSettingsPage(new NoticesFragment());
     }
 
-    public void onInviteFriendAction() {
-        InviteModeFragment.showFrom(this);
-    }
-
-    @Override
-    public void onLogOutAction() {
-        ZoodDialog dialog = ZoodDialog.newInstance(getString(R.string.confirm_log_out_msg));
-        dialog.setButton1(getString(R.string.log_out), new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                AuthenticationManager.get().logOut(requireContext(), new AuthenticationManager.LogoutWatcher() {
-                    @Override
-                    public void onUserLoggedOut() {
-                        requireActivity().finish();
-                    }
-                });
-            }
-        });
-        dialog.setButton2(getString(R.string.cancel), null);
-        FragmentManager fm = getParentFragmentManager();
-        dialog.show(fm, null);
-    }
-
-    public void onNotificationsClicked() {
-        Context context = requireContext();
-        xyz.zood.george.RequestNotifications.createChannel(context);
-        if (android.os.Build.VERSION.SDK_INT >= 33
-                && androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.POST_NOTIFICATIONS)
-                != android.content.pm.PackageManager.PERMISSION_GRANTED
-                && !context.getSharedPreferences("notification_permissions", Context.MODE_PRIVATE)
-                        .getBoolean("asked", false)) {
-            context.getSharedPreferences("notification_permissions", Context.MODE_PRIVATE).edit()
-                    .putBoolean("asked", true).apply();
-            notificationPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS);
-            return;
-        }
-        startActivity(new Intent(android.provider.Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
-                .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.getPackageName())
-                .putExtra(android.provider.Settings.EXTRA_CHANNEL_ID, xyz.zood.george.RequestNotifications.CHANNEL_ID));
-    }
-
     /**
      * How this phone hears about activity while Amidst isn't open: Google (Play build), UnifiedPush (libre, through a
      * distributor app such as ntfy), or Off. See xyz.zood.george.push.PushRelay.
@@ -213,23 +168,15 @@ public class SettingsFragment extends Fragment implements SettingsAdapter.Listen
     }
 
     @Override
-    public void onLowBatteryAlerts() {
+    public void onLowBatteryAlerts(boolean enabled) {
         Context context = requireContext();
-        new MaterialAlertDialogBuilder(context)
-                .setTitle(R.string.low_battery_alerts)
-                .setSingleChoiceItems(new CharSequence[]{getString(R.string.off), getString(R.string.low_battery_alerts_on)},
-                        xyz.zood.george.LowBatteryAlerts.isEnabled(context) ? 1 : 0, (dialog, which) -> {
-                            xyz.zood.george.LowBatteryAlerts.setEnabled(context, which == 1);
-                            dialog.dismiss();
-                            if (which == 1 && android.os.Build.VERSION.SDK_INT >= 33
-                                    && androidx.core.content.ContextCompat.checkSelfPermission(context,
-                                    android.Manifest.permission.POST_NOTIFICATIONS)
-                                    != android.content.pm.PackageManager.PERMISSION_GRANTED) {
-                                notificationPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS);
-                            }
-                        })
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
+        xyz.zood.george.LowBatteryAlerts.setEnabled(context, enabled);
+        if (enabled && android.os.Build.VERSION.SDK_INT >= 33
+                && androidx.core.content.ContextCompat.checkSelfPermission(context,
+                android.Manifest.permission.POST_NOTIFICATIONS)
+                != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            notificationPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS);
+        }
     }
 
     @Override
@@ -239,7 +186,7 @@ public class SettingsFragment extends Fragment implements SettingsAdapter.Listen
 
     @Override
     public void onDevicePermissions() {
-        xyz.zood.george.PermissionSetupDialog.forSettings().show(getParentFragmentManager(), "permission-setup");
+        showSettingsPage(new xyz.zood.george.PermissionsFragment());
     }
 
     public void onPrivacyPolicyClicked() {
@@ -264,22 +211,6 @@ public class SettingsFragment extends Fragment implements SettingsAdapter.Listen
                 .replace(R.id.fragment_host, fragment)
                 .addToBackStack(null)
                 .commit();
-    }
-
-    @Override
-    public void onDefaultSharingAction() {
-        Context context = requireContext();
-        new MaterialAlertDialogBuilder(context)
-                .setTitle(R.string.location_setup)
-                .setMultiChoiceItems(new String[]{
-                        getString(R.string.share_with_new_friends), getString(R.string.live_requests)
-                }, new boolean[]{NewFriendSharing.isEnabled(context), LiveRequestService.isEnabled(context)},
-                        (dialog, which, checked) -> {
-                            if (which == 0) NewFriendSharing.setEnabled(context, checked);
-                            else LiveRequestService.setEnabled(context, checked);
-                        })
-                .setPositiveButton(android.R.string.ok, null)
-                .show();
     }
 
     @Override

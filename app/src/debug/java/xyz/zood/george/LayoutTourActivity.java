@@ -34,7 +34,7 @@ import xyz.zood.george.viewmodels.MainViewModel;
  * Debug-only fixture host for a dedicated tour emulator. No keys or access token are created.
  *
  * Scenes (adb shell am start -n <package>/xyz.zood.george.LayoutTourActivity --es scene <name>):
- * settings (default), friend, friend-long-name, friend-linked, friend-requesting, friend-unsupported, friend-keyboard, bar, avatar-crop.
+ * settings (default), settings-bottom, permissions, friend, friend-long-name, friend-linked, friend-requesting, friend-unsupported, friend-keyboard, bar, avatar-crop.
  */
 public class LayoutTourActivity extends AppCompatActivity {
 
@@ -108,10 +108,22 @@ public class LayoutTourActivity extends AppCompatActivity {
             if (state == null) showAvatarCrop();
             return;
         }
+        if ("permissions".equals(scene)) {
+            if (state == null) getSupportFragmentManager().beginTransaction()
+                    .replace(R.id.fragment_host, new PermissionsFragment())
+                    .commit();
+            return;
+        }
         if (state == null) {
             getSupportFragmentManager().beginTransaction()
                     .replace(R.id.fragment_host, new SettingsFragment())
-                    .commit();
+                    .commitNow();
+        }
+        if ("settings-bottom".equals(scene)) {
+            host.postDelayed(() -> {
+                androidx.recyclerview.widget.RecyclerView list = findViewById(R.id.list);
+                if (list != null && list.getAdapter() != null) list.scrollToPosition(list.getAdapter().getItemCount() - 1);
+            }, 300);
         }
     }
 
