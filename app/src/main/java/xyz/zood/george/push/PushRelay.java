@@ -228,8 +228,14 @@ public final class PushRelay {
             Request.Builder b = new Request.Builder().url(BASE_URL + path)
                     .header("X-Amidst-User", Hex.toHexString(userId))
                     .header("X-Amidst-Proof", proof(method, path, body, relayKey, keyPair));
-            b.method(method, json == null ? (method.equals("DELETE") ? RequestBody.create(null, new byte[0]) : null)
-                    : RequestBody.create(JSON, body));
+            if (method.equals("PUT") || method.equals("DELETE")) {
+                // The relay's host only hands GET and POST to PHP, so PUT and DELETE travel as POST with an override
+                // header. The proof still signs the real method, so the header can't turn one request into another.
+                b.header("X-HTTP-Method-Override", method)
+                        .post(json == null ? RequestBody.create(null, new byte[0]) : RequestBody.create(JSON, body));
+            } else {
+                b.method(method, json == null ? null : RequestBody.create(JSON, body));
+            }
             try (Response r = http.newCall(b.build()).execute()) {
                 if (r.code() == 401) prefs(ctx).edit().remove("relayKeyAt").apply(); // refetch the relay key next time
                 return r.code();
