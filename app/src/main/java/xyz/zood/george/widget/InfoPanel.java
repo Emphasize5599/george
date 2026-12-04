@@ -1,6 +1,9 @@
 package xyz.zood.george.widget;
 
 import android.content.Context;
+
+import xyz.zood.george.BuildConfig;
+import xyz.zood.george.push.PushRelay;
 import android.graphics.Outline;
 import android.graphics.drawable.Drawable;
 import android.text.SpannableStringBuilder;
@@ -111,6 +114,7 @@ public class InfoPanel {
     @NonNull private final ConstraintLayout panel;
     @Nullable private SpringAnimation panelSlide;
     @NonNull private final Button refreshButton;
+    @NonNull private final TextView unsupportedLabel;
     @NonNull private final ProgressBar refreshProgressBar;
     @NonNull private final SwitchCompat shareSwitch;
     @NonNull private final TextView shareSwitchLabel;
@@ -203,6 +207,7 @@ public class InfoPanel {
             }
         });
 
+        unsupportedLabel = root.findViewById(R.id.unsupported_label);
         refreshButton = root.findViewById(R.id.refresh_button);
         if (refreshButton == null) {
             throw new IllegalArgumentException("'refreshButton is missing");
@@ -311,6 +316,7 @@ public class InfoPanel {
 
         boolean showCheck = false;
         boolean showInfo = false;
+        int infoLabel = R.string.on_demand_refresh_unsupported;
         @ColorRes int color = R.color.text_tertiary;
         CharSequence text;
 
@@ -343,8 +349,12 @@ public class InfoPanel {
             String noUpdate = context.getString(R.string.no_new_location);
             text = currLoc == null ? noUpdate : noUpdate + "\n" + updatedText(currLoc.time, now);
             color = R.color.zood_orange;
+            showInfo = true;
+            infoLabel = R.string.refresh_no_response_help;
         } else if (state == UpdateStatusTracker.State.RequestDenied) {
             text = currLoc == null ? context.getString(R.string.no_new_location) : updatedText(currLoc.time, now);
+            showInfo = true;
+            infoLabel = R.string.refresh_no_response_help;
         } else if (requestsUnsupported) {
             text = currLoc == null ? "" : updatedText(currLoc.time, now);
             showInfo = true;
@@ -361,9 +371,16 @@ public class InfoPanel {
         statusIcon.setVisibility(showCheck ? View.VISIBLE : View.GONE);
         statusLine.setVisibility(text.length() == 0 ? View.GONE : View.VISIBLE);
         unsupportedLine.setVisibility(showInfo ? View.VISIBLE : View.GONE);
+        unsupportedLabel.setText(infoLabel);
+        if (showInfo) {
+            refreshHelpBody = refreshHelpText(friend);
+        } else {
+            refreshHelpBody = null;
+            dismissRefreshHelp();
+        }
         statusText.setTextColor(ContextCompat.getColor(context, color));
         statusText.setText(text);
-        CharSequence status = showInfo ? text + "\n" + context.getString(R.string.on_demand_refresh_unsupported) : text;
+        CharSequence status = showInfo ? text + "\n" + context.getString(infoLabel) : text;
         if (lastStatus != null && !lastStatus.toString().contentEquals(status)) {
             statusRow.setAlpha(0f);
             statusRow.animate().alpha(1f).setDuration(250).start();
@@ -652,12 +669,7 @@ public class InfoPanel {
                 && device != null && device.cannotAnswerRequests();
         if (reportedUnavailable) DeviceStatusProbe.probeIfNeeded(context, friend);
         requestsUnsupported = reportedUnavailable && DeviceStatusProbe.isConfirmedUnavailable(friend.user.userId);
-        if (requestsUnsupported) {
-            @StringRes int body = device.isIPhone() ? R.string.unsupported_iphone_body : R.string.unsupported_android_body;
-            refreshHelpBody = context.getString(body, xyz.zood.george.Nicknames.displayName(friend.user));
-        } else {
-            dismissRefreshHelp();
-        }
+
     }
 
     /** A friend's device status changed or a check finished: redraw Refresh / Unsupported for the open friend. */
@@ -1004,6 +1016,17 @@ public class InfoPanel {
             listener.onInfoPanelShareToggled(currFriend, isChecked);
         }
     };
+
+    private String refreshHelpText(FriendRecord friend) {
+        var device = xyz.zood.george.FriendDevices.get(context, friend.user.userId);
+        int recipientHelp = device == null || device.platform == null ? R.string.refresh_recipient_unknown
+                : device.isIPhone() ? R.string.unsupported_iphone_body : R.string.unsupported_android_body;
+        String recipient = context.getString(recipientHelp, xyz.zood.george.Nicknames.displayName(friend.user));
+        int senderHelp = PushRelay.OFF.equals(PushRelay.delivery(context))
+                ? (BuildConfig.FLAVOR.equals("github") ? R.string.refresh_sender_libre_off : R.string.refresh_sender_play_off)
+                : (BuildConfig.FLAVOR.equals("github") ? R.string.refresh_sender_libre_push : R.string.refresh_sender_play_push);
+        return recipient + "\n\n" + context.getString(senderHelp);
+    }
 
     private void showRefreshHelp(View anchor) {
         if (refreshHelpBody == null) return;

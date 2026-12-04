@@ -53,8 +53,12 @@ def assets(tag):
     return json.loads(r.stdout) if r.returncode == 0 else None
 
 
+LIBRE_APK_FILTER = r'^(?:Amidst-Libre-|FamilyLocator-)\d+\.\d+\.\d+-family\.apk$'
+
+
 def expected_assets(name):
-    return {f'FamilyLocator-{name}.apk', f'FamilyLocator-{name}-google.apk'}
+    # Obtainium defaults to the last APK for a new source without a saved preference.
+    return [f'Amidst-Libre-{name}.apk', f'FamilyLocator-{name}-google.apk']
 
 
 def check_release(name):
@@ -62,8 +66,10 @@ def check_release(name):
     info = assets(tag)
     if info is None:
         return [f'no GitHub release {tag}']
-    have = {a['name'] for a in info['assets']}
-    problems = [f'GitHub release {tag} is missing {m}' for m in sorted(expected_assets(name) - have)]
+    have = [a['name'] for a in info['assets']]
+    problems = [f'GitHub release {tag} is missing {m}' for m in sorted(set(expected_assets(name)) - set(have))]
+    if not problems and [item for item in have if item.endswith('.apk')] != expected_assets(name):
+        problems.append(f'{tag} must list the Google APK last for the Obtainium default')
     if info['isPrerelease']:
         problems.append(f'{tag} is marked pre-release; family releases are full releases')
     return problems
@@ -131,13 +137,32 @@ def main():
     apk_checks(github, name, code, google=False)
     apk_checks(google, name, code, google=True)
 
-    # 4. GitHub release with both APKs, under the names testers know.
+    # 4. Upload the assets in order before publishing so the release is never partially visible.
     stage = Path(sh('mktemp', '-d'))
-    named = [stage / f'FamilyLocator-{name}.apk', stage / f'FamilyLocator-{name}-google.apk']
+    named = [stage / filename for filename in expected_assets(name)]
     named[0].write_bytes(github.read_bytes())
     named[1].write_bytes(google.read_bytes())
-    sh('gh', 'release', 'create', f'v{name}', *map(str, named), '-R', REPO, '--target', head,
-       '--title', f'Amidst {name}', '--notes-file', args.notes_file)
+    notes = stage / 'release-notes.md'
+    notes.write_text(Path(args.notes_file).read_text().rstrip() + f"""
+
+### Obtainium
+
+The Google APK is the default choice for new Obtainium entries. To always install the Libre build,
+paste this into **Filter APKs by regular expression**:
+
+```text
+{LIBRE_APK_FILTER}
+```
+""")
+    tag = f'v{name}'
+    sh('gh', 'release', 'create', tag, '-R', REPO, '--target', head, '--draft',
+       '--title', f'Amidst {name} · Google and Libre', '--notes-file', str(notes))
+    for apk in named:
+        sh('gh', 'release', 'upload', tag, str(apk), '-R', REPO)
+    problems = check_release(name)
+    if problems:
+        sys.exit('\n'.join(problems))
+    sh('gh', 'release', 'edit', tag, '-R', REPO, '--draft=false', '--latest')
     problems = check_release(name)
     if problems:
         sys.exit('\n'.join(problems))
