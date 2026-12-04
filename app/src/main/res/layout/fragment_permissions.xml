@@ -53,6 +53,7 @@
             android:paddingBottom="24dp">
 
             <TextView
+                android:id="@+id/permissions_intro"
                 style="@style/Zood.Body2"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -61,4 +62,16 @@
                 android:textColor="@color/text_secondary" />
         </LinearLayout>
     </ScrollView>
+
+    <!-- Onboarding only: always visible below the list, so the sign-in form is one tap away. -->
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/permissions_continue"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="24dp"
+        android:layout_marginEnd="24dp"
+        android:layout_marginBottom="16dp"
+        android:minHeight="56dp"
+        android:text="@string/continue_label"
+        android:visibility="gone" />
 </LinearLayout>

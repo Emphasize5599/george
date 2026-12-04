@@ -415,7 +415,7 @@
     <string name="setup_permission_location">Location</string>
     <string name="setup_permission_location_reason">Show your position and share it with people you choose.</string>
     <string name="setup_permission_background">Background location</string>
-    <string name="setup_permission_background_reason">Keep sharing updated when Amidst is closed. On newer Android versions, choose Allow all the time in Settings.</string>
+    <string name="setup_permission_background_reason">Keep sharing updated when Amidst is closed. Choose Allow all the time.</string>
     <string name="setup_permission_location_first">Turn on Location first.</string>
     <string name="setup_permission_notifications_reason">Get friend requests and other alerts you enable.</string>
     <string name="setup_permission_contacts">Contacts</string>
@@ -430,7 +430,8 @@
     <string name="get_update">Get the update</string>
     <string name="check_update_again">Check again</string>
     <string name="setup_permission_battery">Background activity</string>
-    <string name="setup_permission_battery_reason">Lets Amidst keep sharing and answer live requests while it’s closed. Choose Unrestricted battery use.</string>
+    <string name="setup_permission_background_settings">In Permissions › Location, choose Allow all the time.</string>
+    <string name="setup_permission_battery_reason">Lets Amidst keep sharing and answer requests while it’s closed. Android asks once to let it run in the background.</string>
     <string name="settings_permissions_intro">Every permission is optional. Amidst asks the first time you turn one on; after that, changes open Android settings. Notifications never show names or locations.</string>
     <string name="settings_section_general">General</string>
     <string name="settings_section_location_sharing">Location Sharing</string>

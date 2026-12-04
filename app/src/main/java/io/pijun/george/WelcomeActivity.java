@@ -39,7 +39,7 @@ import xyz.zood.george.R;
 import xyz.zood.george.databinding.ActivityWelcomeBinding;
 import xyz.zood.george.widget.AuthenticationProgressDialog;
 
-public class WelcomeActivity extends xyz.zood.george.RequiredUpdateActivity implements WelcomeViewHolder.Listener, xyz.zood.george.PermissionSetupDialog.Listener {
+public class WelcomeActivity extends xyz.zood.george.RequiredUpdateActivity implements WelcomeViewHolder.Listener, xyz.zood.george.PermissionsFragment.Listener {
 
     public static Intent newIntent(Context ctx) {
         return new Intent(ctx, WelcomeActivity.class);
@@ -75,6 +75,10 @@ public class WelcomeActivity extends xyz.zood.george.RequiredUpdateActivity impl
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
+                if (getSupportFragmentManager().getBackStackEntryCount() > 0) {
+                    getSupportFragmentManager().popBackStack();
+                    return;
+                }
                 WelcomeViewHolder.State state = viewHolder.getState();
                 if (state == WelcomeViewHolder.State.Registration || state == WelcomeViewHolder.State.Login) {
                     viewHolder.transitionToMain();
@@ -99,13 +103,18 @@ public class WelcomeActivity extends xyz.zood.george.RequiredUpdateActivity impl
         if (getSharedPreferences("permission_setup", MODE_PRIVATE).getBoolean("reviewed", false)) {
             onPermissionsReviewed(registration);
         } else if (getSupportFragmentManager().findFragmentByTag("permission-setup") == null) {
-            xyz.zood.george.PermissionSetupDialog.create(registration)
-                    .show(getSupportFragmentManager(), "permission-setup");
+            // A full page, like iOS: the list scrolls and Continue stays on screen.
+            getSupportFragmentManager().beginTransaction()
+                    .setCustomAnimations(android.R.anim.fade_in, android.R.anim.fade_out, android.R.anim.fade_in, android.R.anim.fade_out)
+                    .add(android.R.id.content, xyz.zood.george.PermissionsFragment.forOnboarding(registration), "permission-setup")
+                    .addToBackStack("permission-setup")
+                    .commit();
         }
     }
 
     @Override public void onPermissionsReviewed(boolean registration) {
         getSharedPreferences("permission_setup", MODE_PRIVATE).edit().putBoolean("reviewed", true).apply();
+        getSupportFragmentManager().popBackStack("permission-setup", androidx.fragment.app.FragmentManager.POP_BACK_STACK_INCLUSIVE);
         if (registration) viewHolder.transitionToRegistration();
         else viewHolder.transitionToLogin();
     }

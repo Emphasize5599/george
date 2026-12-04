@@ -44,9 +44,12 @@ public final class PermissionRows {
                 () -> {
                     if (!Permissions.checkForegroundLocationPermission(context)) {
                         android.widget.Toast.makeText(context, R.string.setup_permission_location_first, android.widget.Toast.LENGTH_SHORT).show();
-                    } else if (Build.VERSION.SDK_INT == 29) {
+                    } else {
+                        // Android 11+ answers this request by opening Amidst's own Location page, where
+                        // "Allow all the time" is; Android 10 shows it in the prompt.
+                        backgroundAskedAt = android.os.SystemClock.elapsedRealtime();
                         request.launch(new String[]{Manifest.permission.ACCESS_BACKGROUND_LOCATION});
-                    } else { openSettings(); }
+                    }
                 });
         if (Build.VERSION.SDK_INT >= 33) addPermission(rows, Manifest.permission.POST_NOTIFICATIONS,
                 R.string.notifications, R.string.setup_permission_notifications_reason);
@@ -58,6 +61,21 @@ public final class PermissionRows {
         add(rows, R.string.setup_permission_battery, R.string.setup_permission_battery_reason,
                 () -> !BatterySettings.needsUnrestrictedUsage(context),
                 () -> BatterySettings.requestUnrestrictedUsage(context));
+        refresh();
+    }
+
+    private long backgroundAskedAt;
+
+    /** Call from the host's permission-result callback. */
+    public void onResult(@NonNull java.util.Map<String, Boolean> result) {
+        Boolean background = result.get(Manifest.permission.ACCESS_BACKGROUND_LOCATION);
+        // An instant denial means Android stopped showing the request after earlier refusals; the only way left
+        // is Amidst's page in Settings, so say where the option is.
+        if (Boolean.FALSE.equals(background) && android.os.SystemClock.elapsedRealtime() - backgroundAskedAt < 600) {
+            android.widget.Toast.makeText(host.requireContext(), R.string.setup_permission_background_settings,
+                    android.widget.Toast.LENGTH_LONG).show();
+            openSettings();
+        }
         refresh();
     }
 
