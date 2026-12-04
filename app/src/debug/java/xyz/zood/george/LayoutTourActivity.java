@@ -69,6 +69,10 @@ public class LayoutTourActivity extends AppCompatActivity {
         if (scene != null && scene.startsWith("store-")) java.util.Arrays.fill(fixtureAccount, (byte) 60);
         Prefs.get(this).setUserId(fixtureAccount);
 
+        if ("notifications".equals(scene)) {
+            showNotificationFixtures();
+            return;
+        }
         if ("map-provider".equals(scene)) {
             showMapProvider(state);
             return;
@@ -151,6 +155,71 @@ public class LayoutTourActivity extends AppCompatActivity {
                 if (list != null && list.getAdapter() != null) list.scrollToPosition(list.getAdapter().getItemCount() - 1);
             }, 300);
         }
+    }
+
+    private void showNotificationFixtures() {
+        var status = new android.widget.TextView(this);
+        status.setText("Fictional notification test");
+        setContentView(status);
+        status.post(() -> {
+            moveTaskToBack(true);
+            App.runInBackground(this::runNotificationFixtures);
+        });
+    }
+
+    private void runNotificationFixtures() {
+        if (!awaitNotificationCondition(() -> !App.isInForeground)) {
+            android.util.Log.e("AmidstNotificationTest", "FAIL could not background the fixture");
+            return;
+        }
+        FriendNotifications.createChannels(this);
+        FriendNotifications.clearAll(this);
+        byte[] sender = new byte[16];
+        sender[0] = 1;
+        var manager = getSystemService(android.app.NotificationManager.class);
+        var checks = new java.util.ArrayList<String>();
+        FriendNotifications.friendRequest(this, sender, "@tourfriend", false);
+        checkNotification(manager, checks, "request without location", getString(R.string.notify_request));
+        FriendNotifications.clearRequests(this);
+        checks.add((awaitNotificationCondition(() -> manager.getActiveNotifications().length == 0) ? "ok " : "FAIL ") + "request cleared");
+        FriendNotifications.friendRequest(this, sender, "@tourfriend", true);
+        checkNotification(manager, checks, "re-add with location", getString(R.string.notify_request_with_location));
+        FriendNotifications.sharingStarted(this, sender, "@tourfriend");
+        checkNotification(manager, checks, "sharing started", getString(R.string.notify_sharing_started));
+        FriendNotifications.inviteAccepted(this, sender, "@tourfriend");
+        checkNotification(manager, checks, "invite accepted", getString(R.string.notify_invite_used));
+        long end = System.currentTimeMillis() + 60_000;
+        FriendNotifications.temporaryShareStarted(this, sender, "@tourfriend", end);
+        checkNotification(manager, checks, "temporary share started", getString(R.string.notify_temporary_started,
+                android.text.format.DateFormat.getTimeFormat(this).format(new java.util.Date(end))));
+        FriendNotifications.temporaryShareStopped(this, sender, "@tourfriend");
+        checkNotification(manager, checks, "temporary share stopped", getString(R.string.notify_temporary_stopped));
+        FriendNotifications.lowBattery(this, sender, "@tourfriend", 10);
+        checkNotification(manager, checks, "low battery", getString(R.string.notify_low_battery, "@tourfriend", 10));
+        String report = String.join("\n", checks);
+        android.util.Log.i("AmidstNotificationTest", report);
+        FriendNotifications.clearAll(this);
+    }
+
+    private static boolean awaitNotificationCondition(java.util.function.BooleanSupplier condition) {
+        for (int attempt = 0; attempt < 50; attempt++) {
+            if (condition.getAsBoolean()) return true;
+            android.os.SystemClock.sleep(100);
+        }
+        return false;
+    }
+
+    private static void checkNotification(android.app.NotificationManager manager, java.util.List<String> checks,
+                                          String label, String expected) {
+        boolean found = awaitNotificationCondition(() ->
+                java.util.Arrays.stream(manager.getActiveNotifications()).anyMatch(item -> {
+            var extras = item.getNotification().extras;
+            CharSequence body = extras.getCharSequence(android.app.Notification.EXTRA_TEXT);
+            CharSequence title = extras.getCharSequence(android.app.Notification.EXTRA_TITLE);
+            return expected.contentEquals(body == null ? "" : body)
+                    && ("@tourfriend".contentEquals(title == null ? "" : title) || expected.contains("@tourfriend"));
+        }));
+        checks.add((found ? "ok " : "FAIL ") + label);
     }
 
     private void showMapProvider(@Nullable Bundle state) {

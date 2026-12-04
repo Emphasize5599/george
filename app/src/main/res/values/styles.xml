@@ -35,6 +35,7 @@
     <!-- Filled buttons: an action colour fill (blue unless a button sets backgroundTint to another of the four action
      colours) with text and icon in action_on_fill. Use Buttons.java to recolour one in code. -->
     <style name="Zood.Button.Filled" parent="Widget.Material3.Button">
+        <item name="cornerRadius">8dp</item>
         <item name="backgroundTint">@color/button_fill</item>
         <item name="android:textColor">@color/button_on_fill</item>
         <item name="iconTint">@color/button_on_fill</item>
