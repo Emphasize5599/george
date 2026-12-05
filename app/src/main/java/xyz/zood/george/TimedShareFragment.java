@@ -504,6 +504,7 @@ public class TimedShareFragment extends Fragment {
         binding.subtractTime.setEnabled(this.isRunning);
         binding.addTime.setEnabled(this.isRunning);
         binding.timeRemaining.setEnabled(this.isRunning);
+        binding.timeRemaining.setTranslationX(this.isRunning ? -8 * getResources().getDisplayMetrics().density : 0);
         binding.editShareTime.setVisibility(this.isRunning ? View.VISIBLE : View.GONE);
         fitCircleToTime(); // the chevron takes room inside the ring
         binding.burnDown.setEnabled(this.isRunning);

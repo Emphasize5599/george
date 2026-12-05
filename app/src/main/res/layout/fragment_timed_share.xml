@@ -42,7 +42,6 @@
 
         <TextView
             android:id="@+id/time_remaining"
-            android:translationX="-8dp"
             tools:text="Off"
             style="@style/Zood.Headline5"
             android:textColor="@color/timed_share_button"

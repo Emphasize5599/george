@@ -44,6 +44,8 @@ public class SettingsFragment extends Fragment implements SettingsAdapter.Listen
 
     // applySystemUIInsets applies the system view insets. It should only be called once after the fragment's view is created.
     private void applySystemUIInsets(FragmentSettingsBinding binding) {
+        int bottomPadding = binding.list.getPaddingBottom();
+        binding.list.setClipToPadding(false);
         ViewCompat.setOnApplyWindowInsetsListener(binding.settingsView, (v, insets) -> {
             int statusBarHeight;
             statusBarHeight = insets.getInsets(WindowInsetsCompat.Type.statusBars()).top;
@@ -52,6 +54,9 @@ public class SettingsFragment extends Fragment implements SettingsAdapter.Listen
             sbLP.height = statusBarHeight;
             binding.statusBarPlaceholder.setLayoutParams(sbLP);
 
+            int navigationBarHeight = insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom;
+            binding.list.setPadding(binding.list.getPaddingLeft(), binding.list.getPaddingTop(),
+                    binding.list.getPaddingRight(), bottomPadding + navigationBarHeight);
             return WindowInsetsCompat.CONSUMED;
         });
     }

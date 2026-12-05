@@ -483,7 +483,7 @@ public class MainFragment extends Fragment implements FriendMap.Listener, DB.Lis
                 .zoom(zoom)
                 .target(ll)
                 .bearing(0)
-                .tilt(0).build();
+                .tilt(friendMap.preferredTilt()).build();
         isFlyingCameraToMyLocation = true;
         friendMap.animateCamera(cp, () -> isFlyingCameraToMyLocation = false);
     }
@@ -551,11 +551,11 @@ public class MainFragment extends Fragment implements FriendMap.Listener, DB.Lis
                     * Math.cos(Math.toRadians(target.getLatitude())) / worldPixels;
             if (Math.abs(targetZoom - current.zoom) < .01 && current.target != null
                     && current.target.distanceTo(target) < toleranceMeters
-                    && Math.abs(current.tilt) < .01 && Math.abs(current.bearing) < .01) {
+                    && Math.abs(current.tilt - friendMap.preferredTilt()) < .01 && Math.abs(current.bearing) < .01) {
                 friendMap.alignPin(pin.getLatLng(), x, y);
                 return;
             }
-            var position = new CameraPosition.Builder().target(target).zoom(targetZoom).bearing(0).tilt(0).build();
+            var position = new CameraPosition.Builder().target(target).zoom(targetZoom).bearing(0).tilt(friendMap.preferredTilt()).build();
             friendMap.animateCamera(position, () -> {
                 if (binding == null || !mapReady() || generation != friendFocusGeneration
                         || friendForCameraToTrack != friendId || binding.infoPanel.getTop() != cardTop) return;

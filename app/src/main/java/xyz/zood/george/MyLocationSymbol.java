@@ -35,6 +35,14 @@ public class MyLocationSymbol implements MapLibreMap.OnCameraMoveListener {
     @NonNull private final MapLibreMap map;
 
     private boolean createdSymbol = false;
+    private boolean raised;
+
+    void setRaised(boolean raised) {
+        this.raised = raised;
+        if (myDot == null) return;
+        myDot.setSymbolSortKey(raised ? 3f : 0f);
+        symbolManager.update(myDot);
+    }
 
     private GeoJsonSource circleSource;
     private Symbol myDot;
@@ -66,7 +74,7 @@ public class MyLocationSymbol implements MapLibreMap.OnCameraMoveListener {
         SymbolOptions so = new SymbolOptions()
                 .withLatLng(new LatLng(location.getLatitude(), location.getLongitude()))
                 .withIconImage(myBlueDotSymbolName)
-                .withSymbolSortKey(0f) // under friends, so someone standing next to you stays visible
+                .withSymbolSortKey(raised ? 3f : 0f)
                 .withDraggable(false);
         myDot = symbolManager.create(so);
 

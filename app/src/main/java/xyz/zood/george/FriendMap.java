@@ -49,6 +49,8 @@ interface FriendMap extends DefaultLifecycleObserver {
     /** Width of the map world, in view pixels, at zoom zero. */
     double worldWidthAtZoomZero();
 
+    default double preferredTilt() { return 0; }
+
     /** Camera target south of a pin so it sits in the unobstructed area above the card. */
     default LatLng targetAboveCard(LatLng pin, double zoom, double liftPixels) {
         double worldWidth = worldWidthAtZoomZero() * Math.pow(2, zoom);

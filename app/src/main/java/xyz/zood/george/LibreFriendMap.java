@@ -106,7 +106,10 @@ final class LibreFriendMap extends MapLibreMapLifecycleObserver implements Frien
         friends.put(context, icon, friend, location);
     }
     @Override public void removeFriend(long friendId) { friends.removeFriend(friendId); }
-    @Override public void setSelected(long friendId) { friends.setSelected(friendId); }
+    @Override public void setSelected(long friendId) {
+        friends.setSelected(friendId);
+        myPin.setRaised(friendId == 0);
+    }
     @Override public void hideErrorCircle() { friends.hideErrorCircle(); }
     @Override public LatLng myLocation() { return myPin.getLatLng(); }
     @Override public void updateMyLocation(Context context, Location location) { myPin.updateLocation(context, location); }

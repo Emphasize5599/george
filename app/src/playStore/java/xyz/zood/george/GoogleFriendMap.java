@@ -34,6 +34,13 @@ import io.pijun.george.view.MyLocationView;
 final class GoogleFriendMap implements FriendMap {
     private static final String STATE_KEY = "amidst-google-map";
     private final MapView view;
+    private boolean cameraGesture;
+    private boolean myMarkerRaised;
+
+    @Override public double preferredTilt() {
+        return view.getContext().getSharedPreferences("map_camera", Context.MODE_PRIVATE)
+                .getFloat("tilt", 45f);
+    }
     private final Map<Long, GooglePin> friends = new HashMap<>();
     private GoogleMap map;
     private Marker myMarker;
@@ -73,9 +80,17 @@ final class GoogleFriendMap implements FriendMap {
                     : com.google.android.gms.maps.model.MapColorScheme.LIGHT);
             map.setBuildingsEnabled(true);
             map.setOnCameraMoveListener(listener::onCameraChanged);
-            map.setOnCameraIdleListener(listener::onCameraChanged);
+            map.setOnCameraIdleListener(() -> {
+                if (cameraGesture) {
+                    cameraGesture = false;
+                    view.getContext().getSharedPreferences("map_camera", Context.MODE_PRIVATE)
+                            .edit().putFloat("tilt", map.getCameraPosition().tilt).apply();
+                }
+                listener.onCameraChanged();
+            });
             map.setOnCameraMoveStartedListener(reason -> {
-                if (reason == GoogleMap.OnCameraMoveStartedListener.REASON_GESTURE) listener.onPan();
+                cameraGesture = reason == GoogleMap.OnCameraMoveStartedListener.REASON_GESTURE;
+                if (cameraGesture) listener.onPan();
             });
             map.setOnMapClickListener(point -> listener.onMapTapped());
             map.setOnMarkerClickListener(marker -> {
@@ -83,6 +98,7 @@ final class GoogleFriendMap implements FriendMap {
                 listener.onMarkerTapped((Long) marker.getTag());
                 return true;
             });
+            moveCamera(new CameraPosition.Builder(getCameraPosition()).tilt(preferredTilt()).build());
             listener.onReady();
         });
     }
@@ -167,6 +183,8 @@ final class GoogleFriendMap implements FriendMap {
     }
 
     @Override public void setSelected(long friendId) {
+        myMarkerRaised = friendId == 0;
+        if (myMarker != null) myMarker.setZIndex(myMarkerRaised ? 3f : 0f);
         for (var pin : friends.values()) pin.marker.setZIndex(pin.getFriendId() == friendId ? 2f : 1f);
     }
 
@@ -184,7 +202,7 @@ final class GoogleFriendMap implements FriendMap {
         var point = coordinates(location.getLatitude(), location.getLongitude());
         double radius = location.hasAccuracy() ? Math.max(0, location.getAccuracy()) : 0;
         if (myMarker == null) {
-            myMarker = map.addMarker(new MarkerOptions().position(point).anchor(.5f, .5f)
+            myMarker = map.addMarker(new MarkerOptions().position(point).anchor(.5f, .5f).zIndex(myMarkerRaised ? 3f : 0f)
                     .icon(BitmapDescriptorFactory.fromBitmap(MyLocationView.getBitmap(context))));
             if (myMarker == null) return;
             myMarker.setTag(0L);
