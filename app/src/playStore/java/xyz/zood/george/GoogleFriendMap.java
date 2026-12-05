@@ -98,8 +98,9 @@ final class GoogleFriendMap implements FriendMap {
                 listener.onMarkerTapped((Long) marker.getTag());
                 return true;
             });
-            moveCamera(new CameraPosition.Builder(getCameraPosition()).tilt(preferredTilt()).build());
             listener.onReady();
+            // Retain the saved center and zoom, but use the separate 3D tilt preference.
+            moveCamera(new CameraPosition.Builder(getCameraPosition()).tilt(preferredTilt()).build());
         });
     }
 
