@@ -153,7 +153,7 @@ public class FriendBarFragment extends Fragment implements DB.Listener, AvatarMa
 
     void onFriendSelected(@NonNull FriendRecord friend) {
         closeFolder();
-        mainViewModel.clickFriendTile(friend);
+        mainViewModel.clickFriendTile(friend, false);
     }
 
     @Override public void onFriendRemoved(long friendId) { reloadFriends(); }
@@ -300,7 +300,7 @@ public class FriendBarFragment extends Fragment implements DB.Listener, AvatarMa
             FriendsBarAdapter.setTileLabel(tile, Nicknames.displayName(member.user));
             tile.setOnClickListener(view -> {
                 closeFolder();
-                onFriendSelected(member);
+                mainViewModel.clickFriendTile(member, true);
             });
             makeMemberDraggable(tile, anchor, item, member);
         }

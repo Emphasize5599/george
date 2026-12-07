@@ -463,10 +463,10 @@ public class LayoutTourActivity extends AppCompatActivity {
         infoPanel.show(friend, location);
         if ("friend-keyboard".equals(scene)) {
             viewModel.getFriendTileClick().observe(this, event -> {
-                FriendRecord tapped = event.getEventIfNotHandled();
-                if (tapped == null) return;
-                if (tapped.id == infoPanel.getFriendId()) infoPanel.hide();
-                else infoPanel.show(tapped, location);
+                var click = event.getEventIfNotHandled();
+                if (click == null) return;
+                if (!click.fromFolder && click.friend.id == infoPanel.getFriendId()) infoPanel.hide();
+                else infoPanel.show(click.friend, location);
             });
         }
     }

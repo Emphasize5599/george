@@ -53,14 +53,14 @@ public final class PermissionRows {
                 });
         if (Build.VERSION.SDK_INT >= 33) addPermission(rows, Manifest.permission.POST_NOTIFICATIONS,
                 R.string.notifications, R.string.setup_permission_notifications_reason);
-        addPermission(rows, Manifest.permission.READ_CONTACTS, R.string.setup_permission_contacts,
-                R.string.setup_permission_contacts_reason);
-        addPermission(rows, Manifest.permission.ACTIVITY_RECOGNITION, R.string.setup_permission_activity,
-                R.string.setup_permission_activity_reason);
         // Android's counterpart to iOS Background App Refresh: unrestricted battery use.
         add(rows, R.string.setup_permission_battery, R.string.setup_permission_battery_reason,
                 () -> !BatterySettings.needsUnrestrictedUsage(context),
                 () -> BatterySettings.requestUnrestrictedUsage(context));
+        addPermission(rows, Manifest.permission.ACTIVITY_RECOGNITION, R.string.setup_permission_activity,
+                R.string.setup_permission_activity_reason);
+        addPermission(rows, Manifest.permission.READ_CONTACTS, R.string.setup_permission_contacts,
+                R.string.setup_permission_contacts_reason);
         refresh();
     }
 

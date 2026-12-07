@@ -203,10 +203,10 @@ public class MainFragment extends Fragment implements FriendMap.Listener, DB.Lis
         getViewLifecycleOwner().getLifecycle().addObserver(friendMap);
 
         viewModel.getFriendTileClick().observe(getViewLifecycleOwner(), event -> {
-            FriendRecord friend = event.getEventIfNotHandled();
-            if (friend == null) return;
+            var click = event.getEventIfNotHandled();
+            if (click == null) return;
             viewModel.onCloseTimedSheetAction();
-            onFriendSelected(friend);
+            onFriendSelected(click.friend, !click.fromFolder);
         });
         viewModel.getOnAddFriendClicked().observe(getViewLifecycleOwner(), new Observer<>() {
             @Override
@@ -488,8 +488,8 @@ public class MainFragment extends Fragment implements FriendMap.Listener, DB.Lis
         friendMap.animateCamera(cp, () -> isFlyingCameraToMyLocation = false);
     }
 
-    private void onFriendSelected(@NonNull FriendRecord fr) {
-        if (infoPanel.getFriendId() == fr.id) {
+    private void onFriendSelected(@NonNull FriendRecord fr, boolean toggleCard) {
+        if (toggleCard && infoPanel.getFriendId() == fr.id) {
             infoPanelListener.onInfoPanelCloseRequested();
             return;
         }
@@ -601,7 +601,7 @@ public class MainFragment extends Fragment implements FriendMap.Listener, DB.Lis
             FriendRecord friend = user == null ? null : DB.get().getFriendByUserId(user.id);
             App.runOnUiThread(() -> {
                 if (!isAdded()) return;
-                if (link.inviteToken == null && friend != null) onFriendSelected(friend);
+                if (link.inviteToken == null && friend != null) onFriendSelected(friend, false);
                 else openAddFriend(link.username, link.inviteToken);
             });
         });

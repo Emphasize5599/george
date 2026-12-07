@@ -20,7 +20,7 @@ public class MainViewModel extends ViewModel implements TimedShareService.Listen
     private final MutableLiveData<Event<Boolean>> liveOnAddFriendClicked = new MutableLiveData<>();
     private final MutableLiveData<Event<Boolean>> liveOnCloseTimedSheet = new MutableLiveData<>();
     private final MutableLiveData<Event<Boolean>> liveOnTimedShareClicked = new MutableLiveData<>();
-    private final MutableLiveData<Event<FriendRecord>> friendTileClick = new MutableLiveData<>();
+    private final MutableLiveData<Event<FriendTileClick>> friendTileClick = new MutableLiveData<>();
     private final MutableLiveData<NicknameDraft> nicknameDraft = new MutableLiveData<>();
     private MutableLiveData<Boolean> liveTimedShareIsRunning;
     private MutableLiveData<Long> liveTimedShareTimeRemaining;
@@ -53,7 +53,7 @@ public class MainViewModel extends ViewModel implements TimedShareService.Listen
     }
 
     @UiThread
-    public LiveData<Event<FriendRecord>> getFriendTileClick() {
+    public LiveData<Event<FriendTileClick>> getFriendTileClick() {
         return friendTileClick;
     }
 
@@ -189,9 +189,19 @@ public class MainViewModel extends ViewModel implements TimedShareService.Listen
         liveOnCloseTimedSheet.setValue(new Event<>(true));
     }
 
+    public static final class FriendTileClick {
+        public final FriendRecord friend;
+        public final boolean fromFolder;
+
+        private FriendTileClick(@NonNull FriendRecord friend, boolean fromFolder) {
+            this.friend = friend;
+            this.fromFolder = fromFolder;
+        }
+    }
+
     @UiThread
-    public void clickFriendTile(@NonNull FriendRecord friend) {
-        friendTileClick.setValue(new Event<>(friend));
+    public void clickFriendTile(@NonNull FriendRecord friend, boolean fromFolder) {
+        friendTileClick.setValue(new Event<>(new FriendTileClick(friend, fromFolder)));
     }
 
     @UiThread
