@@ -21,8 +21,9 @@ import java.util.List;
 import java.util.function.BooleanSupplier;
 
 /**
- * The permission toggles shared by the sign-up permission dialog and Settings › Permissions. A toggle asks the first
- * time; after that it opens Android's settings for Amidst, since apps can't revoke or re-ask on their own.
+ * The permission toggles shared by the sign-up permission dialog and Settings › Permissions. A toggle that is off always
+ * asks Android; only when Android answers at once without showing its prompt (it stops asking after repeated refusals)
+ * does it open Amidst's page in Settings. A toggle that is on opens that page, since apps can't revoke on their own.
  */
 public final class PermissionRows {
     private final Fragment host;
@@ -42,13 +43,13 @@ public final class PermissionRows {
         add(rows, R.string.setup_permission_background, R.string.setup_permission_background_reason,
                 () -> Permissions.checkBackgroundLocationPermission(context),
                 () -> {
-                    if (!Permissions.checkForegroundLocationPermission(context)) {
+                    // Approximate location is enough for Android to offer "Allow all the time".
+                    if (!Permissions.checkAnyForegroundLocationPermission(context)) {
                         android.widget.Toast.makeText(context, R.string.setup_permission_location_first, android.widget.Toast.LENGTH_SHORT).show();
                     } else {
                         // Android 11+ answers this request by opening Amidst's own Location page, where
                         // "Allow all the time" is; Android 10 shows it in the prompt.
-                        backgroundAskedAt = android.os.SystemClock.elapsedRealtime();
-                        request.launch(new String[]{Manifest.permission.ACCESS_BACKGROUND_LOCATION});
+                        launch(Manifest.permission.ACCESS_BACKGROUND_LOCATION);
                     }
                 });
         if (Build.VERSION.SDK_INT >= 33) addPermission(rows, Manifest.permission.POST_NOTIFICATIONS,
@@ -64,17 +65,39 @@ public final class PermissionRows {
         refresh();
     }
 
-    private long backgroundAskedAt;
+    /** When the last request was sent; an answer within this window came without a prompt. */
+    private long askedAt;
+    private static final long INSTANT_ANSWER_MS = 600;
 
     /** Call from the host's permission-result callback. */
     public void onResult(@NonNull java.util.Map<String, Boolean> result) {
+        boolean instant = android.os.SystemClock.elapsedRealtime() - askedAt < INSTANT_ANSWER_MS;
         Boolean background = result.get(Manifest.permission.ACCESS_BACKGROUND_LOCATION);
-        // An instant denial means Android stopped showing the request after earlier refusals; the only way left
-        // is Amidst's page in Settings, so say where the option is.
-        if (Boolean.FALSE.equals(background) && android.os.SystemClock.elapsedRealtime() - backgroundAskedAt < 600) {
-            android.widget.Toast.makeText(host.requireContext(), R.string.setup_permission_background_settings,
-                    android.widget.Toast.LENGTH_LONG).show();
-            openSettings();
+        Boolean fine = result.get(Manifest.permission.ACCESS_FINE_LOCATION);
+        Boolean coarse = result.get(Manifest.permission.ACCESS_COARSE_LOCATION);
+        if (Boolean.FALSE.equals(background)) {
+            // Android 11+ opens Amidst's Location page itself; an instant denial means it stopped doing so.
+            if (instant) {
+                toast(R.string.setup_permission_background_settings);
+                openSettings();
+            }
+        } else if (Boolean.FALSE.equals(fine) && Boolean.TRUE.equals(coarse)) {
+            // "Approximate" on Android 12+: say why the toggle stays off. Android won't offer Precise again on its
+            // own after a refusal, so then Settings is the way.
+            if (instant && !host.shouldShowRequestPermissionRationale(Manifest.permission.ACCESS_FINE_LOCATION)) {
+                toast(R.string.setup_permission_precise_settings);
+                openSettings();
+            } else {
+                toast(R.string.setup_permission_precise);
+            }
+        } else if (instant) {
+            for (var entry : result.entrySet()) {
+                if (!entry.getValue() && !host.shouldShowRequestPermissionRationale(entry.getKey())) {
+                    toast(R.string.setup_permission_settings);
+                    openSettings();
+                    break;
+                }
+            }
         }
         refresh();
     }
@@ -84,28 +107,22 @@ public final class PermissionRows {
     public void clear() { refreshers.clear(); }
 
     private void requestForegroundLocation() {
-        var remembered = host.requireContext().getSharedPreferences("permission_setup", 0);
-        String fine = Manifest.permission.ACCESS_FINE_LOCATION;
-        if (remembered.getBoolean(fine, false) && !host.shouldShowRequestPermissionRationale(fine)) {
-            openSettings();
-        } else {
-            remembered.edit().putBoolean(fine, true).apply();
-            request.launch(Permissions.getForegroundLocationPermissions());
-        }
+        launch(Permissions.getForegroundLocationPermissions());
+    }
+
+    private void launch(String... permissions) {
+        askedAt = android.os.SystemClock.elapsedRealtime();
+        request.launch(permissions);
     }
 
     private void addPermission(LinearLayout rows, String permission, int title, int reason) {
         add(rows, title, reason,
                 () -> ContextCompat.checkSelfPermission(host.requireContext(), permission) == PackageManager.PERMISSION_GRANTED,
-                () -> {
-                    var remembered = host.requireContext().getSharedPreferences("permission_setup", 0);
-                    if (remembered.getBoolean(permission, false) && !host.shouldShowRequestPermissionRationale(permission)) {
-                        openSettings();
-                    } else {
-                        remembered.edit().putBoolean(permission, true).apply();
-                        request.launch(new String[]{permission});
-                    }
-                });
+                () -> launch(permission));
+    }
+
+    private void toast(int text) {
+        android.widget.Toast.makeText(host.requireContext(), text, android.widget.Toast.LENGTH_LONG).show();
     }
 
     private void add(LinearLayout rows, int title, int reason, BooleanSupplier granted, Runnable enable) {

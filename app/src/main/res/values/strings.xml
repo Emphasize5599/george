@@ -449,6 +449,9 @@
     <string name="check_update_again">Check again</string>
     <string name="setup_permission_battery">Background activity</string>
     <string name="setup_permission_background_settings">In Permissions › Location, choose Allow all the time.</string>
+    <string name="setup_permission_precise">Amidst needs Precise location to show family where you are. Tap Location again and turn on Precise.</string>
+    <string name="setup_permission_precise_settings">In Permissions › Location, turn on Use precise location.</string>
+    <string name="setup_permission_settings">Android won\'t ask again. Turn it on in Permissions.</string>
     <string name="setup_permission_battery_reason">Lets Amidst keep sharing and answer requests while it’s closed. Android asks once to let it run in the background.</string>
     <string name="settings_permissions_intro">Every permission is optional. Amidst asks the first time you turn one on; after that, changes open Android settings. Notifications never show names or locations.</string>
     <string name="settings_section_general">General</string>

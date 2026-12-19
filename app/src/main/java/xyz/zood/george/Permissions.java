@@ -30,6 +30,17 @@ public class Permissions {
         return true;
     }
 
+    /** Precise or approximate: either lets Android offer background location. */
+    @AnyThread @CheckResult
+    public static boolean checkAnyForegroundLocationPermission(@NonNull Context ctx) {
+        for (String perm : getForegroundLocationPermissions()) {
+            if (ContextCompat.checkSelfPermission(ctx, perm) == PackageManager.PERMISSION_GRANTED) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     @AnyThread @CheckResult
     public static boolean checkActivityRecognitionPermission(@NonNull Context ctx) {
         return ContextCompat.checkSelfPermission(ctx, Manifest.permission.ACTIVITY_RECOGNITION) == PackageManager.PERMISSION_GRANTED;
